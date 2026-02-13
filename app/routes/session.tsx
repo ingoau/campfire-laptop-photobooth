@@ -349,7 +349,7 @@ export default function Session() {
 
           {/* Ready state */}
           {phase === "ready" && (
-            <div className="pointer-events-none absolute bottom-12 right-12 text-xl text-white drop-shadow-lg">
+            <div className="pointer-events-none absolute bottom-12 right-12 text-3xl text-white drop-shadow-lg">
               Press space to take photos
             </div>
           )}
