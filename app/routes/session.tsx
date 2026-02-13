@@ -4,6 +4,22 @@ import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { QRCodeSVG } from "qrcode.react";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "~/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "~/components/ui/dialog";
 
 type Phase =
   | "ready"
@@ -197,7 +213,7 @@ export default function Session() {
     }
   }, [phase, capturePhoto, uploadPhotos, savePhotoSet, sessionId]);
 
-  // Listen for keypress to start capture or dismiss QR
+  // Listen for space to start capture or dismiss QR
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key !== " ") return;
@@ -252,17 +268,9 @@ export default function Session() {
     : "";
 
   return (
-    <div
-      style={{
-        position: "relative",
-        width: "100vw",
-        height: "100vh",
-        overflow: "hidden",
-        background: "#000",
-      }}
-    >
+    <div className="relative h-screen w-screen overflow-hidden bg-black">
       {/* Hidden canvas for capture */}
-      <canvas ref={canvasRef} style={{ display: "none" }} />
+      <canvas ref={canvasRef} className="hidden" />
 
       {/* Webcam video - always rendered so ref is available for camera init */}
       <video
@@ -270,371 +278,200 @@ export default function Session() {
         autoPlay
         playsInline
         muted
-        style={{
-          width: "100%",
-          height: "100%",
-          objectFit: "cover",
-          transform: "scaleX(-1)",
-        }}
+        className="h-full w-full object-cover -scale-x-100"
       />
 
       {/* Loading / not found states */}
       {session === undefined && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "rgba(0,0,0,0.7)",
-            color: "#fff",
-            fontSize: "1.25rem",
-          }}
-        >
-          Loading...
+        <div className="absolute inset-0 flex items-center justify-center bg-black/70">
+          <p className="text-xl text-white">Loading...</p>
         </div>
       )}
       {session === null && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "rgba(0,0,0,0.7)",
-            color: "#fff",
-            fontSize: "1.25rem",
-          }}
-        >
-          Session not found.
+        <div className="absolute inset-0 flex items-center justify-center bg-black/70">
+          <p className="text-xl text-white">Session not found.</p>
         </div>
       )}
       {session === null || session === undefined ? null : (
         <>
-
-      {/* Session name header */}
-      <div
-        style={{
-          position: "absolute",
-          top: "1rem",
-          left: "50%",
-          transform: "translateX(-50%)",
-          color: "#fff",
-          fontSize: "1.5rem",
-          fontWeight: "bold",
-          textShadow: "0 2px 8px rgba(0,0,0,0.7)",
-          pointerEvents: "none",
-        }}
-      >
-        {session.name}
-      </div>
-
-      {/* Error display */}
-      {error && (
-        <div
-          style={{
-            position: "absolute",
-            top: "4rem",
-            left: "50%",
-            transform: "translateX(-50%)",
-            color: "red",
-            background: "rgba(0,0,0,0.7)",
-            padding: "0.5rem 1rem",
-            borderRadius: "4px",
-          }}
-        >
-          {error}
-        </div>
-      )}
-
-      {/* Ready state */}
-      {phase === "ready" && (
-        <div
-          style={{
-            position: "absolute",
-            bottom: "3rem",
-            left: "50%",
-            transform: "translateX(-50%)",
-            color: "#fff",
-            fontSize: "1.25rem",
-            textShadow: "0 2px 8px rgba(0,0,0,0.7)",
-            pointerEvents: "none",
-          }}
-        >
-          Press space to take photos
-        </div>
-      )}
-
-      {/* Flash overlay */}
-      {flash && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background: "#fff",
-            zIndex: 100,
-            pointerEvents: "none",
-          }}
-        />
-      )}
-
-      {/* Countdown overlay */}
-      {phase === "countdown" && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "rgba(0,0,0,0.3)",
-          }}
-        >
-          <span
-            style={{
-              fontSize: "1.5rem",
-              color: "#fff",
-              textShadow: "0 2px 10px rgba(0,0,0,0.5)",
-              marginBottom: "1rem",
-            }}
-          >
-            Photo {photoIndex} of 3
-          </span>
-          <span
-            style={{
-              fontSize: "12rem",
-              fontWeight: "bold",
-              color: "#fff",
-              textShadow: "0 4px 20px rgba(0,0,0,0.5)",
-            }}
-          >
-            {countdown}
-          </span>
-        </div>
-      )}
-
-      {/* Capturing overlay */}
-      {phase === "capturing" && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "rgba(0,0,0,0.3)",
-          }}
-        >
-          <span
-            style={{
-              fontSize: "3rem",
-              fontWeight: "bold",
-              color: "#fff",
-              textShadow: "0 2px 10px rgba(0,0,0,0.5)",
-            }}
-          >
-            Photo {photoIndex} of 3
-          </span>
-        </div>
-      )}
-
-      {/* Uploading overlay */}
-      {phase === "uploading" && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "rgba(0,0,0,0.5)",
-          }}
-        >
-          <span style={{ fontSize: "2rem", color: "#fff" }}>
-            Uploading photos...
-          </span>
-        </div>
-      )}
-
-      {/* QR code overlay */}
-      {phase === "qr" && qrPhotoSetId && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "rgba(0,0,0,0.8)",
-          }}
-        >
-          <p style={{ color: "#fff", fontSize: "1.5rem", marginBottom: "1rem" }}>
-            Scan to view your photos
-          </p>
-          <div style={{ background: "#fff", padding: "1rem", borderRadius: "8px" }}>
-            <QRCodeSVG value={photoUrl} size={256} />
+          {/* Session name header */}
+          <div className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 text-2xl font-bold text-white drop-shadow-lg">
+            {session.name}
           </div>
-          <p
-            style={{
-              color: "#aaa",
-              fontSize: "0.875rem",
-              marginTop: "1.5rem",
-            }}
-          >
-            Press space to continue
-          </p>
-        </div>
-      )}
 
-      {/* Admin panel overlay */}
-      {phase === "admin" && adminVerified && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background: "rgba(0,0,0,0.95)",
-            color: "#fff",
-            overflow: "auto",
-            padding: "2rem",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "1rem",
-            }}
-          >
-            <h2 style={{ margin: 0 }}>Admin - All Photos</h2>
-            <button onClick={handleAdminClose} style={{ padding: "0.5rem 1rem" }}>
-              Close
-            </button>
-          </div>
-          {adminPhotos === undefined && <p>Loading photos...</p>}
-          {adminPhotos && adminPhotos.length === 0 && (
-            <p>No photos taken yet.</p>
-          )}
-          {adminPhotos &&
-            adminPhotos.map((photoSet) => (
-              <div
-                key={photoSet._id}
-                style={{
-                  marginBottom: "1.5rem",
-                  borderBottom: "1px solid #333",
-                  paddingBottom: "1rem",
-                }}
-              >
-                <p style={{ fontSize: "0.75rem", color: "#888" }}>
-                  {new Date(photoSet.createdAt).toLocaleString()}
-                </p>
-                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-                  {photoSet.urls.map((url, i) => (
-                    <div key={i}>
-                      <img
-                        src={url}
-                        alt={`Photo ${i + 1}`}
-                        style={{
-                          width: "200px",
-                          height: "auto",
-                          borderRadius: "4px",
-                        }}
-                      />
-                      <br />
-                      <a
-                        href={url}
-                        download={`photo-${photoSet._id}-${i + 1}.jpg`}
-                        style={{ color: "#4af", fontSize: "0.75rem" }}
-                      >
-                        Download
-                      </a>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-        </div>
-      )}
-
-      {/* Admin PIN prompt modal */}
-      {showAdminPrompt && !adminVerified && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "rgba(0,0,0,0.7)",
-          }}
-        >
-          <form
-            onSubmit={handleAdminSubmit}
-            style={{
-              background: "#222",
-              padding: "2rem",
-              borderRadius: "8px",
-              color: "#fff",
-            }}
-          >
-            <h3 style={{ marginTop: 0 }}>Admin Access</h3>
-            <input
-              type="password"
-              value={adminPin}
-              onChange={(e) => setAdminPin(e.target.value)}
-              placeholder="Enter PIN"
-              autoFocus
-              style={{ padding: "0.5rem", width: "100%", boxSizing: "border-box" }}
-            />
-            {adminError && (
-              <p style={{ color: "red", margin: "0.5rem 0 0" }}>{adminError}</p>
-            )}
-            <div style={{ marginTop: "1rem", display: "flex", gap: "0.5rem" }}>
-              <button type="submit" style={{ padding: "0.5rem 1rem" }}>
-                Verify
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAdminPrompt(false);
-                  setAdminPin("");
-                  setAdminError("");
-                }}
-                style={{ padding: "0.5rem 1rem" }}
-              >
-                Cancel
-              </button>
+          {/* Error display */}
+          {error && (
+            <div className="absolute top-16 left-1/2 -translate-x-1/2 rounded bg-black/70 px-4 py-2 text-sm text-destructive">
+              {error}
             </div>
-          </form>
-        </div>
-      )}
+          )}
 
-      {/* Admin button - small, in bottom-right corner */}
-      {phase !== "admin" && !showAdminPrompt && (
-        <button
-          onClick={() => setShowAdminPrompt(true)}
-          style={{
-            position: "absolute",
-            bottom: "0.5rem",
-            right: "0.5rem",
-            padding: "0.25rem 0.5rem",
-            fontSize: "0.625rem",
-            opacity: 0.3,
-            background: "rgba(255,255,255,0.1)",
-            color: "#fff",
-            border: "1px solid rgba(255,255,255,0.2)",
-            borderRadius: "4px",
-            cursor: "pointer",
-          }}
-        >
-          Admin
-        </button>
-      )}
-      </>
+          {/* Ready state */}
+          {phase === "ready" && (
+            <div className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 text-xl text-white drop-shadow-lg">
+              Press space to take photos
+            </div>
+          )}
+
+          {/* Flash overlay */}
+          {flash && (
+            <div className="pointer-events-none absolute inset-0 z-50 bg-white" />
+          )}
+
+          {/* Countdown overlay */}
+          {phase === "countdown" && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/30">
+              <span className="text-2xl text-white drop-shadow-lg mb-4">
+                Photo {photoIndex} of 3
+              </span>
+              <span className="text-[12rem] font-bold leading-none text-white drop-shadow-lg">
+                {countdown}
+              </span>
+            </div>
+          )}
+
+          {/* Capturing overlay */}
+          {phase === "capturing" && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+              <span className="text-5xl font-bold text-white drop-shadow-lg">
+                Photo {photoIndex} of 3
+              </span>
+            </div>
+          )}
+
+          {/* Uploading overlay */}
+          {phase === "uploading" && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+              <span className="text-3xl text-white">Uploading photos...</span>
+            </div>
+          )}
+
+          {/* QR code overlay */}
+          {phase === "qr" && qrPhotoSetId && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80">
+              <p className="mb-4 text-2xl text-white">
+                Scan to view your photos
+              </p>
+              <Card className="p-4">
+                <QRCodeSVG value={photoUrl} size={256} />
+              </Card>
+              <p className="mt-6 text-sm text-muted-foreground">
+                Press space to continue
+              </p>
+            </div>
+          )}
+
+          {/* Admin panel overlay */}
+          {phase === "admin" && adminVerified && (
+            <div className="absolute inset-0 overflow-auto bg-black/95 p-6">
+              <div className="mx-auto max-w-4xl">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-xl font-bold text-white">Admin - All Photos</h2>
+                  <Button variant="outline" onClick={handleAdminClose}>
+                    Close
+                  </Button>
+                </div>
+                {adminPhotos === undefined && (
+                  <p className="text-muted-foreground">Loading photos...</p>
+                )}
+                {adminPhotos && adminPhotos.length === 0 && (
+                  <p className="text-muted-foreground">No photos taken yet.</p>
+                )}
+                {adminPhotos &&
+                  adminPhotos.map((photoSet) => (
+                    <Card key={photoSet._id} className="mb-4">
+                      <CardHeader className="pb-2">
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(photoSet.createdAt).toLocaleString()}
+                        </p>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex flex-wrap gap-3">
+                          {photoSet.urls.map((url, i) => (
+                            <div key={i} className="space-y-1">
+                              <img
+                                src={url}
+                                alt={`Photo ${i + 1}`}
+                                className="w-48 rounded-md"
+                              />
+                              <Button variant="link" size="xs" asChild>
+                                <a
+                                  href={url}
+                                  download={`photo-${photoSet._id}-${i + 1}.jpg`}
+                                >
+                                  Download
+                                </a>
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {/* Admin PIN dialog */}
+          <Dialog
+            open={showAdminPrompt && !adminVerified}
+            onOpenChange={(open) => {
+              if (!open) {
+                setShowAdminPrompt(false);
+                setAdminPin("");
+                setAdminError("");
+              }
+            }}
+          >
+            <DialogContent>
+              <form onSubmit={handleAdminSubmit}>
+                <DialogHeader>
+                  <DialogTitle>Admin Access</DialogTitle>
+                </DialogHeader>
+                <div className="my-4 space-y-2">
+                  <Label htmlFor="admin-pin">PIN</Label>
+                  <Input
+                    id="admin-pin"
+                    type="password"
+                    value={adminPin}
+                    onChange={(e) => setAdminPin(e.target.value)}
+                    placeholder="Enter PIN"
+                    autoFocus
+                  />
+                  {adminError && (
+                    <p className="text-sm text-destructive">{adminError}</p>
+                  )}
+                </div>
+                <DialogFooter>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setShowAdminPrompt(false);
+                      setAdminPin("");
+                      setAdminError("");
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit">Verify</Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+
+          {/* Admin button - small, in bottom-right corner */}
+          {phase !== "admin" && !showAdminPrompt && (
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => setShowAdminPrompt(true)}
+              className="absolute bottom-2 right-2 text-white/30 hover:text-white/60"
+            >
+              Admin
+            </Button>
+          )}
+        </>
       )}
     </div>
   );

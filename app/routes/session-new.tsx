@@ -2,6 +2,16 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { Label } from "~/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "~/components/ui/card";
 
 export default function SessionNew() {
   const [name, setName] = useState("");
@@ -27,47 +37,44 @@ export default function SessionNew() {
   }
 
   return (
-    <main style={{ padding: "2rem", maxWidth: "400px", margin: "0 auto" }}>
-      <h1>New Photobooth Session</h1>
-      <form onSubmit={handleSubmit}>
-        <div style={{ marginBottom: "1rem" }}>
-          <label htmlFor="name" style={{ display: "block", marginBottom: "0.25rem" }}>
-            Session Name
-          </label>
-          <input
-            id="name"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            placeholder="e.g. Campfire 2026"
-            style={{ width: "100%", padding: "0.5rem", boxSizing: "border-box" }}
-          />
-        </div>
-        <div style={{ marginBottom: "1rem" }}>
-          <label htmlFor="pin" style={{ display: "block", marginBottom: "0.25rem" }}>
-            Admin PIN (min 4 characters)
-          </label>
-          <input
-            id="pin"
-            type="password"
-            value={pin}
-            onChange={(e) => setPin(e.target.value)}
-            required
-            minLength={4}
-            placeholder="Enter a PIN"
-            style={{ width: "100%", padding: "0.5rem", boxSizing: "border-box" }}
-          />
-        </div>
-        {error && <p style={{ color: "red" }}>{error}</p>}
-        <button
-          type="submit"
-          disabled={loading}
-          style={{ padding: "0.5rem 1rem", cursor: loading ? "wait" : "pointer" }}
-        >
-          {loading ? "Creating..." : "Create Session"}
-        </button>
-      </form>
+    <main className="flex min-h-screen items-center justify-center p-4">
+      <Card className="w-full max-w-sm">
+        <CardHeader>
+          <CardTitle>New Photobooth Session</CardTitle>
+          <CardDescription>Set up a name and admin PIN for this session.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Session Name</Label>
+              <Input
+                id="name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                placeholder="e.g. Campfire 2026"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="pin">Admin PIN (min 4 characters)</Label>
+              <Input
+                id="pin"
+                type="password"
+                value={pin}
+                onChange={(e) => setPin(e.target.value)}
+                required
+                minLength={4}
+                placeholder="Enter a PIN"
+              />
+            </div>
+            {error && <p className="text-sm text-destructive">{error}</p>}
+            <Button type="submit" disabled={loading} className="w-full">
+              {loading ? "Creating..." : "Create Session"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </main>
   );
 }
