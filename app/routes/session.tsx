@@ -50,22 +50,37 @@ export default function Session() {
 
   // Start webcam
   useEffect(() => {
+    let cancelled = false;
+
     async function startCamera() {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: "user", width: 1280, height: 720 },
           audio: false,
         });
+        if (cancelled) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
         streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
+        const video = videoRef.current;
+        if (video) {
+          video.srcObject = stream;
+          try {
+            await video.play();
+          } catch {
+            // autoPlay should handle it, but just in case
+          }
         }
       } catch (err) {
-        setError("Could not access camera. Please allow camera permissions.");
+        if (!cancelled) {
+          setError("Could not access camera. Please allow camera permissions.");
+        }
       }
     }
     startCamera();
     return () => {
+      cancelled = true;
       streamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
@@ -236,13 +251,6 @@ export default function Session() {
     ? `${window.location.origin}/photo/${qrPhotoSetId}`
     : "";
 
-  if (session === undefined) {
-    return <p style={{ padding: "2rem" }}>Loading...</p>;
-  }
-  if (session === null) {
-    return <p style={{ padding: "2rem" }}>Session not found.</p>;
-  }
-
   return (
     <div
       style={{
@@ -256,7 +264,7 @@ export default function Session() {
       {/* Hidden canvas for capture */}
       <canvas ref={canvasRef} style={{ display: "none" }} />
 
-      {/* Webcam video - always visible behind overlays */}
+      {/* Webcam video - always rendered so ref is available for camera init */}
       <video
         ref={videoRef}
         autoPlay
@@ -269,6 +277,42 @@ export default function Session() {
           transform: "scaleX(-1)",
         }}
       />
+
+      {/* Loading / not found states */}
+      {session === undefined && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(0,0,0,0.7)",
+            color: "#fff",
+            fontSize: "1.25rem",
+          }}
+        >
+          Loading...
+        </div>
+      )}
+      {session === null && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "rgba(0,0,0,0.7)",
+            color: "#fff",
+            fontSize: "1.25rem",
+          }}
+        >
+          Session not found.
+        </div>
+      )}
+      {session === null || session === undefined ? null : (
+        <>
 
       {/* Session name header */}
       <div
@@ -589,6 +633,8 @@ export default function Session() {
         >
           Admin
         </button>
+      )}
+      </>
       )}
     </div>
   );
