@@ -307,12 +307,22 @@ export default function Session() {
       )}
       {session === null || session === undefined ? null : (
         <>
-          {/* Session name header */}
+          {/* Clouds banner + session name */}
+          <div className="pointer-events-none absolute top-0 left-0 w-full overflow-hidden" style={{ height: "18vw" }}>
+            {/* Clouds image - shifted up so only bottom half is visible */}
+            <img
+              src="/puzzle-clouds.png"
+              alt=""
+              className="absolute left-0 w-full opacity-90"
+              style={{ top: "-90%", transform: "rotate(-5deg) scale(1.3) translateX(-5%)", transformOrigin: "top center" }}
+            />
+          </div>
+          {/* Session name positioned above the clouds */}
           <div
-            className="pointer-events-none absolute top-6 left-6 text-5xl uppercase text-white"
+            className="pointer-events-none absolute top-4 left-6 z-10 text-6xl uppercase text-white"
             style={{
               fontFamily: '"Dream Planner", sans-serif',
-              textShadow: "0 2px 12px rgba(0,0,0,0.7), 0 0 40px rgba(0,0,0,0.4)",
+              textShadow: "0 2px 12px rgba(0,0,0,0.3)",
             }}
           >
             Campfire {session.name}
