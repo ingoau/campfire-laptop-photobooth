@@ -323,6 +323,12 @@ export default function Session() {
             alt=""
             className="pointer-events-none absolute -top-44 -left-10 w-4xl -rotate-10"
           />
+          {/* Cloud image bottom aligned */}
+          <img
+            src="/cloud-2.png"
+            alt=""
+            className="pointer-events-none absolute -bottom-32 -right-100 w-full max-w-7xl object-cover object-top -rotate-40"
+          />
           {/* Session name */}
           <div
             className="pointer-events-none absolute top-4 left-6 z-10 text-6xl uppercase text-white"
@@ -343,7 +349,7 @@ export default function Session() {
 
           {/* Ready state */}
           {phase === "ready" && (
-            <div className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 text-xl text-white drop-shadow-lg">
+            <div className="pointer-events-none absolute bottom-12 right-12 text-xl text-white drop-shadow-lg">
               Press space to take photos
             </div>
           )}
@@ -355,7 +361,7 @@ export default function Session() {
 
           {/* Countdown overlay */}
           {phase === "countdown" && (
-            <div className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center">
+            <div className="pointer-events-none absolute bottom-12 right-12 flex flex-col items-end">
               <span className="text-2xl text-white mb-2" style={{ textShadow: "0 2px 12px rgba(0,0,0,0.8), 0 0 40px rgba(0,0,0,0.5)" }}>
                 Photo {photoIndex} of 3
               </span>
@@ -367,7 +373,7 @@ export default function Session() {
 
           {/* Capturing overlay */}
           {phase === "capturing" && (
-            <div className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2">
+            <div className="pointer-events-none absolute bottom-12 right-12">
               <span className="text-4xl font-bold text-white" style={{ textShadow: "0 2px 12px rgba(0,0,0,0.8), 0 0 40px rgba(0,0,0,0.5)" }}>
                 Photo {photoIndex} of 3
               </span>
