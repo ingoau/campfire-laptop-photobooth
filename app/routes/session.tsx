@@ -16,6 +16,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -213,6 +214,20 @@ export default function Session() {
     }
   }, [phase, capturePhoto, uploadPhotos, savePhotoSet, sessionId]);
 
+  // Dismiss QR dialog and return to ready state
+  const dismissQr = useCallback(() => {
+    setPhase("ready");
+    setQrPhotoSetId(null);
+    setCapturedPhotos([]);
+  }, []);
+
+  // Auto-dismiss QR dialog after 30 seconds
+  useEffect(() => {
+    if (phase !== "qr") return;
+    const timer = setTimeout(dismissQr, 30000);
+    return () => clearTimeout(timer);
+  }, [phase, dismissQr]);
+
   // Listen for space to start capture or dismiss QR
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -230,14 +245,12 @@ export default function Session() {
       if (phase === "ready") {
         startCapture();
       } else if (phase === "qr") {
-        setPhase("ready");
-        setQrPhotoSetId(null);
-        setCapturedPhotos([]);
+        dismissQr();
       }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [phase, startCapture]);
+  }, [phase, startCapture, dismissQr]);
 
   // Admin handlers
   async function handleAdminSubmit(e: React.FormEvent) {
@@ -339,27 +352,61 @@ export default function Session() {
             </div>
           )}
 
-          {/* Uploading overlay */}
-          {phase === "uploading" && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-              <span className="text-3xl text-white">Uploading photos...</span>
-            </div>
-          )}
-
-          {/* QR code overlay */}
-          {phase === "qr" && qrPhotoSetId && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/80">
-              <p className="mb-4 text-2xl text-white">
-                Scan to view your photos
-              </p>
-              <Card className="p-4">
-                <QRCodeSVG value={photoUrl} size={256} />
-              </Card>
-              <p className="mt-6 text-sm text-muted-foreground">
-                Press space to continue
-              </p>
-            </div>
-          )}
+          {/* Uploading / QR dialog */}
+          <Dialog
+            open={phase === "uploading" || phase === "qr"}
+            onOpenChange={(open) => {
+              if (!open && phase === "qr") dismissQr();
+            }}
+          >
+            <DialogContent
+              className="flex flex-col items-center w-full"
+              onPointerDownOutside={(e) => {
+                if (phase === "uploading") e.preventDefault();
+              }}
+              onEscapeKeyDown={(e) => {
+                if (phase === "uploading") e.preventDefault();
+              }}
+            >
+              {phase === "uploading" && (
+                <>
+                  <DialogHeader className="w-full">
+                    <DialogTitle>Uploading photos...</DialogTitle>
+                    <DialogDescription>
+                      Please wait while your photos are being saved.
+                    </DialogDescription>
+                  </DialogHeader>
+                </>
+              )}
+              {phase === "qr" && qrPhotoSetId && (
+                <>
+                  <DialogHeader className="w-full">
+                    <DialogTitle>Scan to view your photos</DialogTitle>
+                    <DialogDescription>
+                      Use your phone camera to scan the QR code below.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <div className="py-4">
+                    <QRCodeSVG
+                      value={photoUrl}
+                      size={256}
+                      bgColor="transparent"
+                      fgColor="hsl(0, 0%, 100%)"
+                    />
+                  </div>
+                  <DialogFooter className="w-full">
+                    <Button
+                      variant="secondary"
+                      className="w-full"
+                      onClick={dismissQr}
+                    >
+                      Done (press space)
+                    </Button>
+                  </DialogFooter>
+                </>
+              )}
+            </DialogContent>
+          </Dialog>
 
           {/* Admin panel overlay */}
           {phase === "admin" && adminVerified && (
