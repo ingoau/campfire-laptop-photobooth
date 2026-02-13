@@ -12,6 +12,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Ember Fire";
+  src: url("/fonts/ember-fire.otf") format("opentype");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);

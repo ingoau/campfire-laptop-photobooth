@@ -349,7 +349,7 @@ export default function Session() {
 
           {/* Ready state */}
           {phase === "ready" && (
-            <div className="pointer-events-none absolute bottom-12 right-12 text-3xl text-white drop-shadow-lg">
+            <div className="pointer-events-none absolute bottom-12 right-12 text-3xl text-white drop-shadow-lg" style={{ fontFamily: '"Ember Fire", sans-serif' }}>
               Press space to take photos
             </div>
           )}
@@ -362,10 +362,10 @@ export default function Session() {
           {/* Countdown overlay */}
           {phase === "countdown" && (
             <div className="pointer-events-none absolute bottom-12 right-12 flex flex-col items-end">
-              <span className="text-2xl text-white mb-2" style={{ textShadow: "0 2px 12px rgba(0,0,0,0.8), 0 0 40px rgba(0,0,0,0.5)" }}>
+              <span className="text-2xl text-white mb-2" style={{ fontFamily: '"Ember Fire", sans-serif', textShadow: "0 2px 12px rgba(0,0,0,0.8), 0 0 40px rgba(0,0,0,0.5)" }}>
                 Photo {photoIndex} of 3
               </span>
-              <span className="text-[10rem] font-bold leading-none text-white" style={{ textShadow: "0 4px 24px rgba(0,0,0,0.8), 0 0 60px rgba(0,0,0,0.5)" }}>
+              <span className="text-[10rem] font-bold leading-none text-white" style={{ fontFamily: '"Ember Fire", sans-serif', textShadow: "0 4px 24px rgba(0,0,0,0.8), 0 0 60px rgba(0,0,0,0.5)" }}>
                 {countdown}
               </span>
             </div>
@@ -374,7 +374,7 @@ export default function Session() {
           {/* Capturing overlay */}
           {phase === "capturing" && (
             <div className="pointer-events-none absolute bottom-12 right-12">
-              <span className="text-4xl font-bold text-white" style={{ textShadow: "0 2px 12px rgba(0,0,0,0.8), 0 0 40px rgba(0,0,0,0.5)" }}>
+              <span className="text-4xl font-bold text-white" style={{ fontFamily: '"Ember Fire", sans-serif', textShadow: "0 2px 12px rgba(0,0,0,0.8), 0 0 40px rgba(0,0,0,0.5)" }}>
                 Photo {photoIndex} of 3
               </span>
             </div>
