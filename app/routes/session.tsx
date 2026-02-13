@@ -308,7 +308,13 @@ export default function Session() {
       {session === null || session === undefined ? null : (
         <>
           {/* Session name header */}
-          <div className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 text-2xl font-bold text-white drop-shadow-lg">
+          <div
+            className="pointer-events-none absolute top-6 left-1/2 -translate-x-1/2 text-5xl uppercase text-white"
+            style={{
+              fontFamily: '"Dream Planner", sans-serif',
+              textShadow: "0 2px 12px rgba(0,0,0,0.7), 0 0 40px rgba(0,0,0,0.4)",
+            }}
+          >
             {session.name}
           </div>
 
