@@ -307,17 +307,13 @@ export default function Session() {
       )}
       {session === null || session === undefined ? null : (
         <>
-          {/* Clouds banner + session name */}
-          <div className="pointer-events-none absolute top-0 left-0 w-full overflow-hidden" style={{ height: "18vw" }}>
-            {/* Clouds image - shifted up so only bottom half is visible */}
-            <img
-              src="/puzzle-clouds.png"
-              alt=""
-              className="absolute left-0 w-full opacity-90"
-              style={{ top: "-90%", transform: "rotate(-5deg) scale(1.3) translateX(-5%)", transformOrigin: "top center" }}
-            />
-          </div>
-          {/* Session name positioned above the clouds */}
+          {/* Cloud image in top left */}
+          <img
+            src="/cloud-1.png"
+            alt=""
+            className="pointer-events-none absolute -top-44 -left-10 w-4xl -rotate-10"
+          />
+          {/* Session name */}
           <div
             className="pointer-events-none absolute top-4 left-6 z-10 text-6xl uppercase text-white"
             style={{
