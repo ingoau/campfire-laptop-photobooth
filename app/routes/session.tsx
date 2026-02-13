@@ -28,6 +28,7 @@ export default function Session() {
   const [capturedPhotos, setCapturedPhotos] = useState<Blob[]>([]);
   const [qrPhotoSetId, setQrPhotoSetId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [flash, setFlash] = useState(false);
 
   // Admin state
   const [adminPin, setAdminPin] = useState("");
@@ -130,18 +131,25 @@ export default function Session() {
     setCapturedPhotos([]);
     setQrPhotoSetId(null);
 
-    // Countdown
-    setPhase("countdown");
-    for (let i = 3; i >= 1; i--) {
-      setCountdown(i);
-      await new Promise((r) => setTimeout(r, 1000));
-    }
-
-    // Capture 3 photos
-    setPhase("capturing");
+    // Capture 3 photos: 3s countdown for first, 1s delay for the rest
     const photos: Blob[] = [];
     for (let i = 0; i < 3; i++) {
       setPhotoIndex(i + 1);
+      if (i === 0) {
+        // 3-second countdown for first photo
+        setPhase("countdown");
+        for (let c = 3; c >= 1; c--) {
+          setCountdown(c);
+          await new Promise((r) => setTimeout(r, 1000));
+        }
+      } else {
+        // 1-second delay for subsequent photos (no countdown shown)
+        setPhase("capturing");
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+
+      // Capture
+      setPhase("capturing");
       try {
         const blob = await capturePhoto();
         photos.push(blob);
@@ -150,9 +158,11 @@ export default function Session() {
         setPhase("ready");
         return;
       }
-      if (i < 2) {
-        await new Promise((r) => setTimeout(r, 800));
-      }
+
+      // Flash the screen white
+      setFlash(true);
+      await new Promise((r) => setTimeout(r, 150));
+      setFlash(false);
     }
     setCapturedPhotos(photos);
 
@@ -310,6 +320,19 @@ export default function Session() {
         </div>
       )}
 
+      {/* Flash overlay */}
+      {flash && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "#fff",
+            zIndex: 100,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
       {/* Countdown overlay */}
       {phase === "countdown" && (
         <div
@@ -317,11 +340,22 @@ export default function Session() {
             position: "absolute",
             inset: 0,
             display: "flex",
+            flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
             background: "rgba(0,0,0,0.3)",
           }}
         >
+          <span
+            style={{
+              fontSize: "1.5rem",
+              color: "#fff",
+              textShadow: "0 2px 10px rgba(0,0,0,0.5)",
+              marginBottom: "1rem",
+            }}
+          >
+            Photo {photoIndex} of 3
+          </span>
           <span
             style={{
               fontSize: "12rem",
