@@ -46,14 +46,14 @@ export default function SessionNew() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Session Name</Label>
+              <Label htmlFor="name">City</Label>
               <Input
                 id="name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                placeholder="e.g. Campfire 2026"
+                placeholder="e.g. Melbourne"
               />
             </div>
             <div className="space-y-2">
