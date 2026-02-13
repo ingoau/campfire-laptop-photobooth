@@ -333,11 +333,11 @@ export default function Session() {
 
           {/* Countdown overlay */}
           {phase === "countdown" && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/30">
-              <span className="text-2xl text-white drop-shadow-lg mb-4">
+            <div className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center">
+              <span className="text-2xl text-white mb-2" style={{ textShadow: "0 2px 12px rgba(0,0,0,0.8), 0 0 40px rgba(0,0,0,0.5)" }}>
                 Photo {photoIndex} of 3
               </span>
-              <span className="text-[12rem] font-bold leading-none text-white drop-shadow-lg">
+              <span className="text-[10rem] font-bold leading-none text-white" style={{ textShadow: "0 4px 24px rgba(0,0,0,0.8), 0 0 60px rgba(0,0,0,0.5)" }}>
                 {countdown}
               </span>
             </div>
@@ -345,8 +345,8 @@ export default function Session() {
 
           {/* Capturing overlay */}
           {phase === "capturing" && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-              <span className="text-5xl font-bold text-white drop-shadow-lg">
+            <div className="pointer-events-none absolute bottom-12 left-1/2 -translate-x-1/2">
+              <span className="text-4xl font-bold text-white" style={{ textShadow: "0 2px 12px rgba(0,0,0,0.8), 0 0 40px rgba(0,0,0,0.5)" }}>
                 Photo {photoIndex} of 3
               </span>
             </div>
