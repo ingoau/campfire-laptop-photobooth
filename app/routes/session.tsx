@@ -175,9 +175,9 @@ export default function Session() {
           await new Promise((r) => setTimeout(r, 1000));
         }
       } else {
-        // 1-second delay for subsequent photos (no countdown shown)
+        // Delay for subsequent photos (no countdown shown)
         setPhase("capturing");
-        await new Promise((r) => setTimeout(r, 1000));
+        await new Promise((r) => setTimeout(r, 2000));
       }
 
       // Capture
