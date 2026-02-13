@@ -309,13 +309,13 @@ export default function Session() {
         <>
           {/* Session name header */}
           <div
-            className="pointer-events-none absolute top-6 left-1/2 -translate-x-1/2 text-5xl uppercase text-white"
+            className="pointer-events-none absolute top-6 left-6 text-5xl uppercase text-white"
             style={{
               fontFamily: '"Dream Planner", sans-serif',
               textShadow: "0 2px 12px rgba(0,0,0,0.7), 0 0 40px rgba(0,0,0,0.4)",
             }}
           >
-            {session.name}
+            Campfire {session.name}
           </div>
 
           {/* Error display */}
