@@ -185,6 +185,9 @@ export default function Session() {
   // Listen for keypress to start capture or dismiss QR
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
+      if (e.key !== " ") return;
+      e.preventDefault();
+
       // Ignore keypresses in inputs
       if (
         e.target instanceof HTMLInputElement ||
@@ -316,7 +319,7 @@ export default function Session() {
             pointerEvents: "none",
           }}
         >
-          Press any key to take photos
+          Press space to take photos
         </div>
       )}
 
@@ -438,7 +441,7 @@ export default function Session() {
               marginTop: "1.5rem",
             }}
           >
-            Press any key to continue
+            Press space to continue
           </p>
         </div>
       )}
