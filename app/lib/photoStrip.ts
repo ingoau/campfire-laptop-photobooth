@@ -229,13 +229,14 @@ export async function generatePhotoStrip(
   // Draw grass image over the cloud and photos, bottom aligned
   try {
     const grassImage = await loadImage("/landing-grass.webp");
-    // Position grass at bottom, scaled to fit strip width
+    // Position grass at bottom, scaled up 1.3x for taller grass
     const grassAspect = grassImage.width / grassImage.height;
-    const grassWidth = STRIP_WIDTH;
+    const grassWidth = STRIP_WIDTH * 1.3;
     const grassHeight = grassWidth / grassAspect;
     const grassY = STRIP_HEIGHT - grassHeight;
+    const grassX = -(grassWidth - STRIP_WIDTH) / 2; // Center horizontally
     
-    ctx.drawImage(grassImage, 0, grassY, grassWidth, grassHeight);
+    ctx.drawImage(grassImage, grassX, grassY, grassWidth, grassHeight);
   } catch (err) {
     console.warn("Failed to load grass image:", err);
   }
