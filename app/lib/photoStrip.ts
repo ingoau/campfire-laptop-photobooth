@@ -142,7 +142,7 @@ export async function generatePhotoStrip(
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   // Try Dream Planner first, fallback to Georgia serif, then sans-serif
-  ctx.font = '32px "Dream Planner", Georgia, serif';
+  ctx.font = '48px "Dream Planner", Georgia, serif';
   ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
   ctx.shadowBlur = 8;
   ctx.shadowOffsetY = 2;
