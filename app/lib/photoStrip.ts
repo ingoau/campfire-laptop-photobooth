@@ -139,14 +139,14 @@ export async function generatePhotoStrip(
   console.log("Drawing header text:", headerText);
   ctx.save();
   ctx.fillStyle = "#ffffff";
-  ctx.textAlign = "center";
+  ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   // Try Dream Planner first, fallback to Georgia serif, then sans-serif
   ctx.font = '32px "Dream Planner", Georgia, serif';
   ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
   ctx.shadowBlur = 8;
   ctx.shadowOffsetY = 2;
-  ctx.fillText(headerText, STRIP_WIDTH / 2, HEADER_HEIGHT / 2);
+  ctx.fillText(headerText, BORDER, HEADER_HEIGHT / 2);
   ctx.restore();
 
   // Draw footer text: Date
