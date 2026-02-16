@@ -6,10 +6,11 @@
 const PHOTO_WIDTH = 400; // Width of each photo in the strip
 const PHOTO_HEIGHT = 300; // Height of each photo in the strip
 const BORDER = 20; // Border around and between photos
-const HEADER_HEIGHT = 80; // Space for "Campfire + Event Name"
-const FOOTER_HEIGHT = 50; // Space for date
+const PADDING = 10; // Padding for text
+const HEADER_FONT_SIZE = 48;
+const FOOTER_FONT_SIZE = 18;
+const LINE_HEIGHT = 1.2; // Multiplier for line spacing
 const STRIP_WIDTH = PHOTO_WIDTH + BORDER * 2;
-const STRIP_HEIGHT = PHOTO_HEIGHT * 3 + BORDER * 4 + HEADER_HEIGHT + FOOTER_HEIGHT;
 const CORNER_RADIUS = 20; // Radius for rounded corners
 
 export interface PhotoStripOptions {
@@ -51,6 +52,37 @@ async function loadEmberFireFont(): Promise<void> {
   }
 }
 
+/**
+ * Helper function to wrap text and return array of lines
+ */
+function wrapText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const words = text.split(' ');
+  const lines: string[] = [];
+  let currentLine = '';
+
+  for (const word of words) {
+    const testLine = currentLine ? `${currentLine} ${word}` : word;
+    const metrics = ctx.measureText(testLine);
+    
+    if (metrics.width > maxWidth && currentLine) {
+      lines.push(currentLine);
+      currentLine = word;
+    } else {
+      currentLine = testLine;
+    }
+  }
+  
+  if (currentLine) {
+    lines.push(currentLine);
+  }
+  
+  return lines;
+}
+
 export async function generatePhotoStrip(
   photoUrls: string[], 
   options: PhotoStripOptions = {}
@@ -65,7 +97,30 @@ export async function generatePhotoStrip(
   await loadDreamPlannerFont();
   await loadEmberFireFont();
 
-  // Create a canvas for the photo strip
+  // Create a temporary canvas to measure text
+  const tempCanvas = document.createElement("canvas");
+  const tempCtx = tempCanvas.getContext("2d");
+  if (!tempCtx) {
+    throw new Error("Failed to get canvas context");
+  }
+
+  // Measure header text height
+  const headerText = options.sessionName 
+    ? `Campfire ${options.sessionName}`.toUpperCase()
+    : "CAMPFIRE";
+  
+  tempCtx.font = `${HEADER_FONT_SIZE}px "Dream Planner", Georgia, serif`;
+  const headerLines = wrapText(tempCtx, headerText, PHOTO_WIDTH);
+  const headerHeight = PADDING * 2 + (headerLines.length * HEADER_FONT_SIZE * LINE_HEIGHT);
+
+  // Measure footer text height
+  tempCtx.font = `${FOOTER_FONT_SIZE}px "Ember Fire", sans-serif`;
+  const footerHeight = PADDING * 2 + (FOOTER_FONT_SIZE * LINE_HEIGHT);
+
+  // Calculate total strip height
+  const STRIP_HEIGHT = PHOTO_HEIGHT * 3 + BORDER * 4 + headerHeight + footerHeight;
+
+  // Create the actual canvas for the photo strip
   const canvas = document.createElement("canvas");
   canvas.width = STRIP_WIDTH;
   canvas.height = STRIP_HEIGHT;
@@ -99,7 +154,7 @@ export async function generatePhotoStrip(
 
   // Draw each photo onto the strip with rounded corners
   images.forEach((img, index) => {
-    const y = HEADER_HEIGHT + BORDER + index * (PHOTO_HEIGHT + BORDER);
+    const y = headerHeight + BORDER + index * (PHOTO_HEIGHT + BORDER);
     
     // Calculate dimensions to maintain aspect ratio and cover the space
     const imgAspect = img.width / img.height;
@@ -147,23 +202,22 @@ export async function generatePhotoStrip(
     ctx.restore();
   });
 
-  // Draw header text: "Campfire" + Event Name
-  // Always draw header - if no session name, just show "Campfire"
-  const headerText = options.sessionName 
-    ? `Campfire ${options.sessionName}`.toUpperCase()
-    : "CAMPFIRE";
-  
+  // Draw header text: "Campfire" + Event Name with wrapping
   console.log("Drawing header text:", headerText);
   ctx.save();
   ctx.fillStyle = "#ffffff";
   ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  // Try Dream Planner first, fallback to Georgia serif, then sans-serif
-  ctx.font = '48px "Dream Planner", Georgia, serif';
+  ctx.textBaseline = "top";
+  ctx.font = `${HEADER_FONT_SIZE}px "Dream Planner", Georgia, serif`;
   ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
   ctx.shadowBlur = 8;
   ctx.shadowOffsetY = 2;
-  ctx.fillText(headerText, BORDER, HEADER_HEIGHT / 2);
+  
+  // Draw each line of wrapped text
+  headerLines.forEach((line, index) => {
+    const y = PADDING + (index * HEADER_FONT_SIZE * LINE_HEIGHT);
+    ctx.fillText(line, BORDER, y);
+  });
   ctx.restore();
 
   // Draw footer text: Date (right aligned) and URL (left aligned)
@@ -174,10 +228,12 @@ export async function generatePhotoStrip(
   ctx.save();
   ctx.fillStyle = "#ffffff";
   ctx.textBaseline = "middle";
-  ctx.font = '18px "Ember Fire", sans-serif';
+  ctx.font = `${FOOTER_FONT_SIZE}px "Ember Fire", sans-serif`;
   ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
   ctx.shadowBlur = 6;
   ctx.shadowOffsetY = 1;
+  
+  const footerY = STRIP_HEIGHT - footerHeight / 2;
   
   // Right-aligned date
   ctx.textAlign = "right";
@@ -186,11 +242,11 @@ export async function generatePhotoStrip(
     day: 'numeric', 
     year: 'numeric' 
   });
-  ctx.fillText(dateStr, STRIP_WIDTH - BORDER, STRIP_HEIGHT - FOOTER_HEIGHT / 2);
+  ctx.fillText(dateStr, STRIP_WIDTH - BORDER, footerY);
   
   // Left-aligned URL
   ctx.textAlign = "left";
-  ctx.fillText("campfire.hackclub.com", BORDER, STRIP_HEIGHT - FOOTER_HEIGHT / 2);
+  ctx.fillText("campfire.hackclub.com", BORDER, footerY);
   
   ctx.restore();
 
