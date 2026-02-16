@@ -150,13 +150,14 @@ export async function generatePhotoStrip(
   // Draw cloud image at the bottom
   try {
     const cloudImage = await loadImage("/cloud-2.png");
-    // Position cloud at bottom, scaled to fit strip width
+    // Position cloud at bottom, scaled to 2x the strip width
     const cloudAspect = cloudImage.width / cloudImage.height;
-    const cloudWidth = STRIP_WIDTH;
+    const cloudWidth = STRIP_WIDTH * 2;
     const cloudHeight = cloudWidth / cloudAspect;
     const cloudY = STRIP_HEIGHT - cloudHeight;
+    const cloudX = -(cloudWidth - STRIP_WIDTH) / 2; // Center horizontally
     
-    ctx.drawImage(cloudImage, 0, cloudY, cloudWidth, cloudHeight);
+    ctx.drawImage(cloudImage, cloudX, cloudY, cloudWidth, cloudHeight);
   } catch (err) {
     console.warn("Failed to load cloud image:", err);
   }
