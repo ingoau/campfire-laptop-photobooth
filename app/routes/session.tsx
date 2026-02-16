@@ -22,6 +22,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "~/components/ui/dialog";
+import { generatePhotoStrip } from "~/lib/photoStrip";
 
 type Phase =
   | "ready"
@@ -47,6 +48,7 @@ export default function Session() {
   const [qrPhotoSetId, setQrPhotoSetId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [flash, setFlash] = useState(false);
+  const [stripPreview, setStripPreview] = useState<string | null>(null);
 
   // Admin state
   const [adminPin, setAdminPin] = useState("");
@@ -199,6 +201,15 @@ export default function Session() {
     }
     setCapturedPhotos(photos);
 
+    // Generate strip preview from captured photos
+    const photoUrls = photos.map((blob) => URL.createObjectURL(blob));
+    try {
+      const strip = await generatePhotoStrip(photoUrls);
+      setStripPreview(strip);
+    } catch (err) {
+      console.error("Failed to generate strip preview:", err);
+    }
+
     // Upload
     setPhase("uploading");
     try {
@@ -220,6 +231,7 @@ export default function Session() {
     setPhase("ready");
     setQrPhotoSetId(null);
     setCapturedPhotos([]);
+    setStripPreview(null);
   }, []);
 
   // Auto-dismiss QR dialog after 30 seconds
@@ -418,13 +430,24 @@ export default function Session() {
                       Use your phone camera to scan the QR code below.
                     </DialogDescription>
                   </DialogHeader>
-                  <div className="py-4">
-                    <QRCodeSVG
-                      value={photoUrl}
-                      size={256}
-                      bgColor="transparent"
-                      fgColor="hsl(0, 0%, 100%)"
-                    />
+                  <div className="flex gap-4 py-4 flex-col md:flex-row items-center">
+                    {stripPreview && (
+                      <div className="flex-shrink-0">
+                        <img
+                          src={stripPreview}
+                          alt="Photo strip preview"
+                          className="w-32 rounded-lg shadow-lg"
+                        />
+                      </div>
+                    )}
+                    <div className="flex-shrink-0">
+                      <QRCodeSVG
+                        value={photoUrl}
+                        size={256}
+                        bgColor="transparent"
+                        fgColor="hsl(0, 0%, 100%)"
+                      />
+                    </div>
                   </div>
                   <DialogFooter className="w-full">
                     <Button
