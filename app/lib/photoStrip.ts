@@ -166,25 +166,32 @@ export async function generatePhotoStrip(
   ctx.fillText(headerText, BORDER, HEADER_HEIGHT / 2);
   ctx.restore();
 
-  // Draw footer text: Date
-  // Always draw date - if no date provided, use current date
+  // Draw footer text: Date (right aligned) and URL (left aligned)
+  // Always draw footer - if no date provided, use current date
   const dateToShow = options.date || new Date();
   
   console.log("Drawing footer text:", dateToShow);
   ctx.save();
   ctx.fillStyle = "#ffffff";
-  ctx.textAlign = "right";
   ctx.textBaseline = "middle";
   ctx.font = '18px "Ember Fire", sans-serif';
   ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
   ctx.shadowBlur = 6;
   ctx.shadowOffsetY = 1;
+  
+  // Right-aligned date
+  ctx.textAlign = "right";
   const dateStr = dateToShow.toLocaleDateString('en-US', { 
     month: 'long', 
     day: 'numeric', 
     year: 'numeric' 
   });
   ctx.fillText(dateStr, STRIP_WIDTH - BORDER, STRIP_HEIGHT - FOOTER_HEIGHT / 2);
+  
+  // Left-aligned URL
+  ctx.textAlign = "left";
+  ctx.fillText("campfire.hackclub.com", BORDER, STRIP_HEIGHT - FOOTER_HEIGHT / 2);
+  
   ctx.restore();
 
   // Convert canvas to data URL
