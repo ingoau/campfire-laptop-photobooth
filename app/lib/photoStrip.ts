@@ -238,19 +238,25 @@ export async function generatePhotoStrip(
     
     const fishScale = 0.25; // Scale fish to 25% of strip width (increased from 15%)
     
-    // Fish 1 - positioned on top right
-    const fish1Width = STRIP_WIDTH * fishScale;
-    const fish1Height = (fish1.height / fish1.width) * fish1Width;
-    const fish1X = STRIP_WIDTH - BORDER - fish1Width * 0.5; // Top right, slight overlap
-    const fish1Y = headerHeight + BORDER * 0.5; // Near top of first photo
-    ctx.drawImage(fish1, fish1X, fish1Y, fish1Width, fish1Height);
-    
-    // Fish 2 - positioned on upper right, below fish 1
+    // Fish 2 - positioned on upper right
     const fish2Width = STRIP_WIDTH * fishScale;
     const fish2Height = (fish2.height / fish2.width) * fish2Width;
-    const fish2X = STRIP_WIDTH - BORDER - fish2Width * 0.7; // Right side, slight overlap
-    const fish2Y = headerHeight + BORDER + PHOTO_HEIGHT * 0.5; // Middle of second photo area
+    const fish2X = STRIP_WIDTH * 0.8 - fish2Width * 0.3; // Further right
+    const fish2Y = headerHeight + BORDER * 0.5; // Near top of first photo
     ctx.drawImage(fish2, fish2X, fish2Y, fish2Width, fish2Height);
+    
+    // Fish 1 - positioned on left, overlapping second photo, flipped horizontally
+    const fish1Width = STRIP_WIDTH * fishScale;
+    const fish1Height = (fish1.height / fish1.width) * fish1Width;
+    const fish1X = STRIP_WIDTH * 0.05; // Further left (5% from left edge)
+    const fish1Y = headerHeight + BORDER + PHOTO_HEIGHT + BORDER * 0.5; // Overlapping second photo
+    
+    // Save context, flip horizontally, draw, then restore
+    ctx.save();
+    ctx.translate(fish1X + fish1Width / 2, fish1Y + fish1Height / 2); // Move to center of fish
+    ctx.scale(-1, 1); // Flip horizontally
+    ctx.drawImage(fish1, -fish1Width / 2, -fish1Height / 2, fish1Width, fish1Height);
+    ctx.restore();
   } catch (err) {
     console.warn("Failed to load fish images:", err);
   }
