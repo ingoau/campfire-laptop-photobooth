@@ -60,24 +60,30 @@ function wrapText(
   text: string,
   maxWidth: number
 ): string[] {
-  const words = text.split(' ');
+  // First split by explicit newlines
+  const paragraphs = text.split('\n');
   const lines: string[] = [];
-  let currentLine = '';
 
-  for (const word of words) {
-    const testLine = currentLine ? `${currentLine} ${word}` : word;
-    const metrics = ctx.measureText(testLine);
-    
-    if (metrics.width > maxWidth && currentLine) {
-      lines.push(currentLine);
-      currentLine = word;
-    } else {
-      currentLine = testLine;
+  // Then wrap each paragraph
+  for (const paragraph of paragraphs) {
+    const words = paragraph.split(' ');
+    let currentLine = '';
+
+    for (const word of words) {
+      const testLine = currentLine ? `${currentLine} ${word}` : word;
+      const metrics = ctx.measureText(testLine);
+      
+      if (metrics.width > maxWidth && currentLine) {
+        lines.push(currentLine);
+        currentLine = word;
+      } else {
+        currentLine = testLine;
+      }
     }
-  }
-  
-  if (currentLine) {
-    lines.push(currentLine);
+    
+    if (currentLine) {
+      lines.push(currentLine);
+    }
   }
   
   return lines;
@@ -106,7 +112,7 @@ export async function generatePhotoStrip(
 
   // Measure header text height
   const headerText = options.sessionName 
-    ? `Campfire ${options.sessionName}`.toUpperCase()
+    ? `Campfire\n${options.sessionName}`.toUpperCase()
     : "CAMPFIRE";
   
   tempCtx.font = `${HEADER_FONT_SIZE}px "Dream Planner", Georgia, serif`;
