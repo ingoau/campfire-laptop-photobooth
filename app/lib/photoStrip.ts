@@ -131,44 +131,44 @@ export async function generatePhotoStrip(
   });
 
   // Draw header text: "Campfire" + Event Name
-  if (options.sessionName) {
-    console.log("Drawing header text:", `Campfire ${options.sessionName}`);
-    ctx.save();
-    ctx.fillStyle = "#ffffff";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    // Try Dream Planner first, fallback to Georgia serif, then sans-serif
-    ctx.font = '32px "Dream Planner", Georgia, serif';
-    ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
-    ctx.shadowBlur = 8;
-    ctx.shadowOffsetY = 2;
-    ctx.fillText(`Campfire ${options.sessionName}`, STRIP_WIDTH / 2, HEADER_HEIGHT / 2);
-    ctx.restore();
-  } else {
-    console.log("No session name provided, skipping header text");
-  }
+  // Always draw header - if no session name, just show "Campfire"
+  const headerText = options.sessionName 
+    ? `Campfire ${options.sessionName}` 
+    : "Campfire";
+  
+  console.log("Drawing header text:", headerText);
+  ctx.save();
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  // Try Dream Planner first, fallback to Georgia serif, then sans-serif
+  ctx.font = '32px "Dream Planner", Georgia, serif';
+  ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 2;
+  ctx.fillText(headerText, STRIP_WIDTH / 2, HEADER_HEIGHT / 2);
+  ctx.restore();
 
   // Draw footer text: Date
-  if (options.date) {
-    console.log("Drawing footer text:", options.date);
-    ctx.save();
-    ctx.fillStyle = "#ffffff";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = '18px sans-serif';
-    ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
-    ctx.shadowBlur = 6;
-    ctx.shadowOffsetY = 1;
-    const dateStr = options.date.toLocaleDateString('en-US', { 
-      month: 'long', 
-      day: 'numeric', 
-      year: 'numeric' 
-    });
-    ctx.fillText(dateStr, STRIP_WIDTH / 2, STRIP_HEIGHT - FOOTER_HEIGHT / 2);
-    ctx.restore();
-  } else {
-    console.log("No date provided, skipping footer text");
-  }
+  // Always draw date - if no date provided, use current date
+  const dateToShow = options.date || new Date();
+  
+  console.log("Drawing footer text:", dateToShow);
+  ctx.save();
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = '18px sans-serif';
+  ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 1;
+  const dateStr = dateToShow.toLocaleDateString('en-US', { 
+    month: 'long', 
+    day: 'numeric', 
+    year: 'numeric' 
+  });
+  ctx.fillText(dateStr, STRIP_WIDTH / 2, STRIP_HEIGHT - FOOTER_HEIGHT / 2);
+  ctx.restore();
 
   // Convert canvas to data URL
   return canvas.toDataURL("image/jpeg", 0.95);
