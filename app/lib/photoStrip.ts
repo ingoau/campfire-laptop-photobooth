@@ -8,7 +8,7 @@ const BORDER = 20; // Border around and between photos
 const PADDING = 10; // Padding for text
 const HEADER_FONT_SIZE = 48;
 const FOOTER_FONT_SIZE = 18;
-const LINE_HEIGHT = 1.2; // Multiplier for line spacing
+const LINE_HEIGHT = 0.9; // Multiplier for line spacing
 const STRIP_WIDTH = PHOTO_WIDTH + BORDER * 2;
 const STRIP_HEIGHT = 1200; // Fixed height for the strip
 const CORNER_RADIUS = 20; // Radius for rounded corners
@@ -117,7 +117,7 @@ export async function generatePhotoStrip(
   
   tempCtx.font = `${HEADER_FONT_SIZE}px "Dream Planner", Georgia, serif`;
   const headerLines = wrapText(tempCtx, headerText, PHOTO_WIDTH);
-  const headerHeight = PADDING * 2 + (headerLines.length * HEADER_FONT_SIZE * LINE_HEIGHT);
+  const headerHeight = PADDING + (headerLines.length * HEADER_FONT_SIZE * LINE_HEIGHT);
 
   // Measure footer text height
   tempCtx.font = `${FOOTER_FONT_SIZE}px "Ember Fire", sans-serif`;
@@ -125,7 +125,7 @@ export async function generatePhotoStrip(
 
   // Calculate photo height based on available space
   // STRIP_HEIGHT is fixed, so we calculate how much space is left for photos
-  const availablePhotoSpace = STRIP_HEIGHT - headerHeight - footerHeight - BORDER * 4;
+  const availablePhotoSpace = STRIP_HEIGHT - headerHeight - footerHeight - BORDER * 3;
   const PHOTO_HEIGHT = availablePhotoSpace / 3;
 
   // Create the actual canvas for the photo strip
@@ -177,7 +177,7 @@ export async function generatePhotoStrip(
 
   // Draw each photo onto the strip with rounded corners
   images.forEach((img, index) => {
-    const y = headerHeight + BORDER + index * (PHOTO_HEIGHT + BORDER);
+    const y = headerHeight + index * (PHOTO_HEIGHT + BORDER);
     
     // Calculate dimensions to maintain aspect ratio and cover the space
     const imgAspect = img.width / img.height;
