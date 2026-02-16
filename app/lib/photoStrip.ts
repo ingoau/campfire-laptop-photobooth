@@ -162,6 +162,20 @@ export async function generatePhotoStrip(
     console.warn("Failed to load cloud image:", err);
   }
 
+  // Draw grass image over the cloud, bottom aligned
+  try {
+    const grassImage = await loadImage("/landing-grass.webp");
+    // Position grass at bottom, scaled to fit strip width
+    const grassAspect = grassImage.width / grassImage.height;
+    const grassWidth = STRIP_WIDTH;
+    const grassHeight = grassWidth / grassAspect;
+    const grassY = STRIP_HEIGHT - grassHeight;
+    
+    ctx.drawImage(grassImage, 0, grassY, grassWidth, grassHeight);
+  } catch (err) {
+    console.warn("Failed to load grass image:", err);
+  }
+
   // Load all photos
   const images = await Promise.all(
     photoUrls.map((url) => loadImage(url))
