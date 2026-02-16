@@ -231,6 +231,30 @@ export async function generatePhotoStrip(
     console.warn("Failed to load grass image:", err);
   }
 
+  // Draw fish characters over the photos
+  try {
+    const fish1 = await loadImage("/fish-1.webp");
+    const fish2 = await loadImage("/fish-2.webp");
+    
+    const fishScale = 0.15; // Scale fish to 15% of strip width
+    
+    // Fish 1 - positioned on left side, slightly overlapping first/second photo
+    const fish1Width = STRIP_WIDTH * fishScale;
+    const fish1Height = (fish1.height / fish1.width) * fish1Width;
+    const fish1X = BORDER - fish1Width * 0.3; // Slight overlap onto photo area
+    const fish1Y = headerHeight + BORDER + PHOTO_HEIGHT * 0.7; // Between photo 1 and 2
+    ctx.drawImage(fish1, fish1X, fish1Y, fish1Width, fish1Height);
+    
+    // Fish 2 - positioned on right side, slightly overlapping second/third photo
+    const fish2Width = STRIP_WIDTH * fishScale;
+    const fish2Height = (fish2.height / fish2.width) * fish2Width;
+    const fish2X = STRIP_WIDTH - BORDER - fish2Width * 0.7; // Slight overlap onto photo area
+    const fish2Y = headerHeight + BORDER + PHOTO_HEIGHT * 1.7 + BORDER; // Between photo 2 and 3
+    ctx.drawImage(fish2, fish2X, fish2Y, fish2Width, fish2Height);
+  } catch (err) {
+    console.warn("Failed to load fish images:", err);
+  }
+
   // Draw header text: "Campfire" + Event Name with wrapping
   console.log("Drawing header text:", headerText);
   ctx.save();
