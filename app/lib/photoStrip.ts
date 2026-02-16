@@ -147,6 +147,20 @@ export async function generatePhotoStrip(
     console.warn("Failed to load background pattern, using solid color:", err);
   }
 
+  // Draw cloud image at the bottom
+  try {
+    const cloudImage = await loadImage("/cloud-2.png");
+    // Position cloud at bottom, scaled to fit strip width
+    const cloudAspect = cloudImage.width / cloudImage.height;
+    const cloudWidth = STRIP_WIDTH;
+    const cloudHeight = cloudWidth / cloudAspect;
+    const cloudY = STRIP_HEIGHT - cloudHeight;
+    
+    ctx.drawImage(cloudImage, 0, cloudY, cloudWidth, cloudHeight);
+  } catch (err) {
+    console.warn("Failed to load cloud image:", err);
+  }
+
   // Load all photos
   const images = await Promise.all(
     photoUrls.map((url) => loadImage(url))
