@@ -4,13 +4,13 @@
  */
 
 const PHOTO_WIDTH = 400; // Width of each photo in the strip
-const PHOTO_HEIGHT = 300; // Height of each photo in the strip
 const BORDER = 20; // Border around and between photos
 const PADDING = 10; // Padding for text
 const HEADER_FONT_SIZE = 48;
 const FOOTER_FONT_SIZE = 18;
 const LINE_HEIGHT = 1.2; // Multiplier for line spacing
 const STRIP_WIDTH = PHOTO_WIDTH + BORDER * 2;
+const STRIP_HEIGHT = 1200; // Fixed height for the strip
 const CORNER_RADIUS = 20; // Radius for rounded corners
 
 export interface PhotoStripOptions {
@@ -117,8 +117,10 @@ export async function generatePhotoStrip(
   tempCtx.font = `${FOOTER_FONT_SIZE}px "Ember Fire", sans-serif`;
   const footerHeight = PADDING * 2 + (FOOTER_FONT_SIZE * LINE_HEIGHT);
 
-  // Calculate total strip height
-  const STRIP_HEIGHT = PHOTO_HEIGHT * 3 + BORDER * 4 + headerHeight + footerHeight;
+  // Calculate photo height based on available space
+  // STRIP_HEIGHT is fixed, so we calculate how much space is left for photos
+  const availablePhotoSpace = STRIP_HEIGHT - headerHeight - footerHeight - BORDER * 4;
+  const PHOTO_HEIGHT = availablePhotoSpace / 3;
 
   // Create the actual canvas for the photo strip
   const canvas = document.createElement("canvas");
