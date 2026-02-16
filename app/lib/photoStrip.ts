@@ -17,8 +17,9 @@ export interface PhotoStripOptions {
   date?: Date;
 }
 
-// Cache for loaded font
+// Cache for loaded fonts
 let dreamPlannerFont: FontFace | null = null;
+let emberFireFont: FontFace | null = null;
 
 async function loadDreamPlannerFont(): Promise<void> {
   if (dreamPlannerFont) return;
@@ -35,6 +36,21 @@ async function loadDreamPlannerFont(): Promise<void> {
   }
 }
 
+async function loadEmberFireFont(): Promise<void> {
+  if (emberFireFont) return;
+  
+  try {
+    const font = new FontFace(
+      'Ember Fire',
+      'url(/fonts/ember-fire.otf)'
+    );
+    emberFireFont = await font.load();
+    document.fonts.add(emberFireFont);
+  } catch (err) {
+    console.warn("Failed to load Ember Fire font:", err);
+  }
+}
+
 export async function generatePhotoStrip(
   photoUrls: string[], 
   options: PhotoStripOptions = {}
@@ -45,8 +61,9 @@ export async function generatePhotoStrip(
 
   console.log("Generating photo strip with options:", options);
 
-  // Load the Dream Planner font
+  // Load the fonts
   await loadDreamPlannerFont();
+  await loadEmberFireFont();
 
   // Create a canvas for the photo strip
   const canvas = document.createElement("canvas");
@@ -156,9 +173,9 @@ export async function generatePhotoStrip(
   console.log("Drawing footer text:", dateToShow);
   ctx.save();
   ctx.fillStyle = "#ffffff";
-  ctx.textAlign = "center";
+  ctx.textAlign = "right";
   ctx.textBaseline = "middle";
-  ctx.font = '18px sans-serif';
+  ctx.font = '18px "Ember Fire", sans-serif';
   ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
   ctx.shadowBlur = 6;
   ctx.shadowOffsetY = 1;
@@ -167,7 +184,7 @@ export async function generatePhotoStrip(
     day: 'numeric', 
     year: 'numeric' 
   });
-  ctx.fillText(dateStr, STRIP_WIDTH / 2, STRIP_HEIGHT - FOOTER_HEIGHT / 2);
+  ctx.fillText(dateStr, STRIP_WIDTH - BORDER, STRIP_HEIGHT - FOOTER_HEIGHT / 2);
   ctx.restore();
 
   // Convert canvas to data URL
