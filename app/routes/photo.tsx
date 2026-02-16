@@ -16,11 +16,20 @@ export default function Photo() {
 
   useEffect(() => {
     if (photoSet?.urls && photoSet.urls.length === 3) {
-      console.log("Photo set data:", photoSet);
+      // Force console output
+      const sessionName = photoSet.sessionName;
+      const createdAt = photoSet.createdAt;
+      
+      console.log("=== PHOTO SET DEBUG ===");
+      console.log("photoSet:", JSON.stringify(photoSet, null, 2));
+      console.log("sessionName:", sessionName);
+      console.log("createdAt:", createdAt);
+      console.log("=======================");
+      
       setIsGenerating(true);
       generatePhotoStrip(photoSet.urls, {
-        sessionName: photoSet.sessionName,
-        date: new Date(photoSet.createdAt),
+        sessionName: sessionName,
+        date: new Date(createdAt),
       })
         .then((dataUrl) => {
           setStripUrl(dataUrl);
@@ -61,6 +70,11 @@ export default function Photo() {
       <Card className="w-full max-w-lg">
         <CardHeader className="text-center">
           <CardTitle>Your Photobooth Strip</CardTitle>
+          {/* Debug info */}
+          <p className="text-xs text-muted-foreground mt-2">
+            Session: {photoSet?.sessionName || "NO SESSION NAME"} | 
+            Date: {photoSet?.createdAt ? new Date(photoSet.createdAt).toLocaleString() : "NO DATE"}
+          </p>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">
           {isGenerating && (
