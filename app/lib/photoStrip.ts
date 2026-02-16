@@ -1,18 +1,50 @@
 /**
  * Generates a classic photobooth strip from 3 photos
- * Creates a vertical strip with white borders similar to traditional photobooths
+ * Creates a vertical strip with rounded images, background pattern, and event branding
  */
 
 const PHOTO_WIDTH = 400; // Width of each photo in the strip
 const PHOTO_HEIGHT = 300; // Height of each photo in the strip
-const BORDER = 20; // White border around and between photos
+const BORDER = 20; // Border around and between photos
+const HEADER_HEIGHT = 80; // Space for "Campfire + Event Name"
+const FOOTER_HEIGHT = 50; // Space for date
 const STRIP_WIDTH = PHOTO_WIDTH + BORDER * 2;
-const STRIP_HEIGHT = PHOTO_HEIGHT * 3 + BORDER * 4;
+const STRIP_HEIGHT = PHOTO_HEIGHT * 3 + BORDER * 4 + HEADER_HEIGHT + FOOTER_HEIGHT;
+const CORNER_RADIUS = 20; // Radius for rounded corners
 
-export async function generatePhotoStrip(photoUrls: string[]): Promise<string> {
+export interface PhotoStripOptions {
+  sessionName?: string;
+  date?: Date;
+}
+
+// Cache for loaded font
+let dreamPlannerFont: FontFace | null = null;
+
+async function loadDreamPlannerFont(): Promise<void> {
+  if (dreamPlannerFont) return;
+  
+  try {
+    const font = new FontFace(
+      'Dream Planner',
+      'url(/fonts/dreamplanner.otf)'
+    );
+    dreamPlannerFont = await font.load();
+    document.fonts.add(dreamPlannerFont);
+  } catch (err) {
+    console.warn("Failed to load Dream Planner font:", err);
+  }
+}
+
+export async function generatePhotoStrip(
+  photoUrls: string[], 
+  options: PhotoStripOptions = {}
+): Promise<string> {
   if (photoUrls.length !== 3) {
     throw new Error("Photo strip requires exactly 3 photos");
   }
+
+  // Load the Dream Planner font
+  await loadDreamPlannerFont();
 
   // Create a canvas for the photo strip
   const canvas = document.createElement("canvas");
@@ -24,18 +56,31 @@ export async function generatePhotoStrip(photoUrls: string[]): Promise<string> {
     throw new Error("Failed to get canvas context");
   }
 
-  // Fill background with white
-  ctx.fillStyle = "#ffffff";
+  // Fill background with Campfire blue
+  ctx.fillStyle = "#68b5ef";
   ctx.fillRect(0, 0, STRIP_WIDTH, STRIP_HEIGHT);
 
-  // Load all images
+  // Load and draw background pattern
+  try {
+    const bgImage = await loadImage("/sky-shine.webp");
+    // Fill the entire canvas with the pattern, tiled if necessary
+    const pattern = ctx.createPattern(bgImage, "repeat");
+    if (pattern) {
+      ctx.fillStyle = pattern;
+      ctx.fillRect(0, 0, STRIP_WIDTH, STRIP_HEIGHT);
+    }
+  } catch (err) {
+    console.warn("Failed to load background pattern, using solid color:", err);
+  }
+
+  // Load all photos
   const images = await Promise.all(
     photoUrls.map((url) => loadImage(url))
   );
 
-  // Draw each photo onto the strip
+  // Draw each photo onto the strip with rounded corners
   images.forEach((img, index) => {
-    const y = BORDER + index * (PHOTO_HEIGHT + BORDER);
+    const y = HEADER_HEIGHT + BORDER + index * (PHOTO_HEIGHT + BORDER);
     
     // Calculate dimensions to maintain aspect ratio and cover the space
     const imgAspect = img.width / img.height;
@@ -58,6 +103,15 @@ export async function generatePhotoStrip(photoUrls: string[]): Promise<string> {
       offsetY = (img.height - drawHeight) / 2;
     }
 
+    // Save context state
+    ctx.save();
+    
+    // Create rounded rectangle clipping path
+    ctx.beginPath();
+    roundRect(ctx, BORDER, y, PHOTO_WIDTH, PHOTO_HEIGHT, CORNER_RADIUS);
+    ctx.clip();
+
+    // Draw image
     ctx.drawImage(
       img,
       offsetX,
@@ -69,10 +123,70 @@ export async function generatePhotoStrip(photoUrls: string[]): Promise<string> {
       PHOTO_WIDTH,
       PHOTO_HEIGHT
     );
+
+    // Restore context state
+    ctx.restore();
   });
+
+  // Draw header text: "Campfire" + Event Name
+  if (options.sessionName) {
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = '32px "Dream Planner", sans-serif';
+    ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+    ctx.fillText(`Campfire ${options.sessionName}`, STRIP_WIDTH / 2, HEADER_HEIGHT / 2);
+    ctx.restore();
+  }
+
+  // Draw footer text: Date
+  if (options.date) {
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = '18px sans-serif';
+    ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetY = 1;
+    const dateStr = options.date.toLocaleDateString('en-US', { 
+      month: 'long', 
+      day: 'numeric', 
+      year: 'numeric' 
+    });
+    ctx.fillText(dateStr, STRIP_WIDTH / 2, STRIP_HEIGHT - FOOTER_HEIGHT / 2);
+    ctx.restore();
+  }
 
   // Convert canvas to data URL
   return canvas.toDataURL("image/jpeg", 0.95);
+}
+
+/**
+ * Helper function to draw a rounded rectangle path
+ */
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + width - radius, y);
+  ctx.arcTo(x + width, y, x + width, y + radius, radius);
+  ctx.lineTo(x + width, y + height - radius);
+  ctx.arcTo(x + width, y + height, x + width - radius, y + height, radius);
+  ctx.lineTo(x + radius, y + height);
+  ctx.arcTo(x, y + height, x, y + height - radius, radius);
+  ctx.lineTo(x, y + radius);
+  ctx.arcTo(x, y, x + radius, y, radius);
+  ctx.closePath();
 }
 
 function loadImage(url: string): Promise<HTMLImageElement> {

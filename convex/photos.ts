@@ -68,6 +68,9 @@ export const get = query({
       return null;
     }
 
+    // Get session info for branding
+    const session = await ctx.db.get(photoSet.sessionId);
+
     // Resolve storage URLs for each photo
     const urls = await Promise.all(
       photoSet.storageIds.map((storageId) => ctx.storage.getUrl(storageId))
@@ -76,6 +79,7 @@ export const get = query({
     return {
       _id: photoSet._id,
       sessionId: photoSet.sessionId,
+      sessionName: session?.name,
       urls: urls.filter((url): url is string => url !== null),
       createdAt: photoSet.createdAt,
     };

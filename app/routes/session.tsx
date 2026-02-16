@@ -204,7 +204,10 @@ export default function Session() {
     // Generate strip preview from captured photos
     const photoUrls = photos.map((blob) => URL.createObjectURL(blob));
     try {
-      const strip = await generatePhotoStrip(photoUrls);
+      const strip = await generatePhotoStrip(photoUrls, {
+        sessionName: session?.name,
+        date: new Date(),
+      });
       setStripPreview(strip);
     } catch (err) {
       console.error("Failed to generate strip preview:", err);
@@ -224,7 +227,7 @@ export default function Session() {
       setError("Failed to upload photos");
       setPhase("ready");
     }
-  }, [phase, capturePhoto, uploadPhotos, savePhotoSet, sessionId]);
+  }, [phase, capturePhoto, uploadPhotos, savePhotoSet, sessionId, session?.name]);
 
   // Dismiss QR dialog and return to ready state
   const dismissQr = useCallback(() => {

@@ -17,7 +17,10 @@ export default function Photo() {
   useEffect(() => {
     if (photoSet?.urls && photoSet.urls.length === 3) {
       setIsGenerating(true);
-      generatePhotoStrip(photoSet.urls)
+      generatePhotoStrip(photoSet.urls, {
+        sessionName: photoSet.sessionName,
+        date: new Date(photoSet.createdAt),
+      })
         .then((dataUrl) => {
           setStripUrl(dataUrl);
         })
@@ -28,7 +31,7 @@ export default function Photo() {
           setIsGenerating(false);
         });
     }
-  }, [photoSet?.urls]);
+  }, [photoSet?.urls, photoSet?.sessionName, photoSet?.createdAt]);
 
   if (photoSet === undefined) {
     return (
