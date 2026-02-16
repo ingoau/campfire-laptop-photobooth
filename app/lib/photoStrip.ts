@@ -133,8 +133,8 @@ export async function generatePhotoStrip(
   // Draw header text: "Campfire" + Event Name
   // Always draw header - if no session name, just show "Campfire"
   const headerText = options.sessionName 
-    ? `Campfire ${options.sessionName}` 
-    : "Campfire";
+    ? `Campfire ${options.sessionName}`.toUpperCase()
+    : "CAMPFIRE";
   
   console.log("Drawing header text:", headerText);
   ctx.save();
