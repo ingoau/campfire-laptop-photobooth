@@ -16,6 +16,7 @@ export default function Photo() {
 
   useEffect(() => {
     if (photoSet?.urls && photoSet.urls.length === 3) {
+      console.log("Photo set data:", photoSet);
       setIsGenerating(true);
       generatePhotoStrip(photoSet.urls, {
         sessionName: photoSet.sessionName,

@@ -43,6 +43,8 @@ export async function generatePhotoStrip(
     throw new Error("Photo strip requires exactly 3 photos");
   }
 
+  console.log("Generating photo strip with options:", options);
+
   // Load the Dream Planner font
   await loadDreamPlannerFont();
 
@@ -130,20 +132,25 @@ export async function generatePhotoStrip(
 
   // Draw header text: "Campfire" + Event Name
   if (options.sessionName) {
+    console.log("Drawing header text:", `Campfire ${options.sessionName}`);
     ctx.save();
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = '32px "Dream Planner", sans-serif';
+    // Try Dream Planner first, fallback to Georgia serif, then sans-serif
+    ctx.font = '32px "Dream Planner", Georgia, serif';
     ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
     ctx.shadowBlur = 8;
     ctx.shadowOffsetY = 2;
     ctx.fillText(`Campfire ${options.sessionName}`, STRIP_WIDTH / 2, HEADER_HEIGHT / 2);
     ctx.restore();
+  } else {
+    console.log("No session name provided, skipping header text");
   }
 
   // Draw footer text: Date
   if (options.date) {
+    console.log("Drawing footer text:", options.date);
     ctx.save();
     ctx.fillStyle = "#ffffff";
     ctx.textAlign = "center";
@@ -159,6 +166,8 @@ export async function generatePhotoStrip(
     });
     ctx.fillText(dateStr, STRIP_WIDTH / 2, STRIP_HEIGHT - FOOTER_HEIGHT / 2);
     ctx.restore();
+  } else {
+    console.log("No date provided, skipping footer text");
   }
 
   // Convert canvas to data URL
