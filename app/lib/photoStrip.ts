@@ -125,7 +125,8 @@ export async function generatePhotoStrip(
 
   // Calculate photo height based on available space
   // STRIP_HEIGHT is fixed, so we calculate how much space is left for photos
-  const availablePhotoSpace = STRIP_HEIGHT - headerHeight - footerHeight - BORDER * 3;
+  // 0.65 border after header, full borders between photos (2), full border at bottom
+  const availablePhotoSpace = STRIP_HEIGHT - headerHeight - footerHeight - (BORDER * 3.65);
   const PHOTO_HEIGHT = availablePhotoSpace / 3;
 
   // Create the actual canvas for the photo strip
@@ -177,7 +178,7 @@ export async function generatePhotoStrip(
 
   // Draw each photo onto the strip with rounded corners
   images.forEach((img, index) => {
-    const y = headerHeight + index * (PHOTO_HEIGHT + BORDER);
+    const y = headerHeight + BORDER * 0.65 + index * (PHOTO_HEIGHT + BORDER);
     
     // Calculate dimensions to maintain aspect ratio and cover the space
     const imgAspect = img.width / img.height;
