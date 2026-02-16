@@ -4,6 +4,7 @@ import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { QRCodeSVG } from "qrcode.react";
+import { Loader2 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
@@ -404,6 +405,9 @@ export default function Session() {
                       Please wait while your photos are being saved.
                     </DialogDescription>
                   </DialogHeader>
+                  <div className="py-8 flex justify-center">
+                    <Loader2 className="h-16 w-16 animate-spin text-primary" />
+                  </div>
                 </>
               )}
               {phase === "qr" && qrPhotoSetId && (
