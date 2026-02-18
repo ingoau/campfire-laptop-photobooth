@@ -10,7 +10,7 @@ const HEADER_FONT_SIZE = 48;
 const FOOTER_FONT_SIZE = 18;
 const LINE_HEIGHT = 0.9; // Multiplier for line spacing
 const STRIP_WIDTH = PHOTO_WIDTH + BORDER * 2;
-const STRIP_HEIGHT = 1200; // Fixed height for the strip
+const STRIP_HEIGHT = 1120; // Fixed height for the strip (slightly shorter)
 const CORNER_RADIUS = 20; // Radius for rounded corners
 
 export interface PhotoStripOptions {
