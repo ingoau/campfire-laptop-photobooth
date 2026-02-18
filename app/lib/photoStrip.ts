@@ -1,35 +1,71 @@
 /**
- * Generates a classic photobooth strip from 3 photos
- * Creates a vertical strip with rounded images, background pattern, and event branding
+ * Generates branded Campfire photo layouts from exactly 3 photos.
  */
 
-const PHOTO_WIDTH = 400; // Width of each photo in the strip
-const BORDER = 20; // Border around and between photos
-const PADDING = 10; // Padding for text
-const HEADER_FONT_SIZE = 48;
-const FOOTER_FONT_SIZE = 18;
-const LINE_HEIGHT = 0.9; // Multiplier for line spacing
-const STRIP_WIDTH = PHOTO_WIDTH + BORDER * 2;
-const STRIP_HEIGHT = 1120; // Fixed height for the strip (slightly shorter)
-const CORNER_RADIUS = 20; // Radius for rounded corners
+const DEFAULT_QUALITY = 0.95;
+
+export type PhotoStripPresetId =
+  | "classic_strip"
+  | "instagram_post_portrait"
+  | "instagram_story";
+
+interface CanvasSize {
+  width: number;
+  height: number;
+}
+
+type LayoutKind =
+  | "vertical_strip"
+  | "portrait_poster"
+  | "story_collage";
+
+export interface PhotoStripPreset {
+  id: PhotoStripPresetId;
+  name: string;
+  description: string;
+  size: CanvasSize;
+  layout: LayoutKind;
+}
+
+export const PHOTO_STRIP_PRESETS: PhotoStripPreset[] = [
+  {
+    id: "classic_strip",
+    name: "Classic Strip",
+    description: "440x1120 - vertical photobooth strip",
+    size: { width: 440, height: 1120 },
+    layout: "vertical_strip",
+  },
+  {
+    id: "instagram_post_portrait",
+    name: "Instagram Post (Portrait)",
+    description: "1080x1350 - social feed portrait",
+    size: { width: 1080, height: 1350 },
+    layout: "portrait_poster",
+  },
+  {
+    id: "instagram_story",
+    name: "Instagram Story",
+    description: "1080x1920 - full-screen vertical story",
+    size: { width: 1080, height: 1920 },
+    layout: "story_collage",
+  },
+];
 
 export interface PhotoStripOptions {
   sessionName?: string;
   date?: Date;
 }
 
-// Cache for loaded fonts
+// Cache loaded fonts and images across renders
 let dreamPlannerFont: FontFace | null = null;
 let emberFireFont: FontFace | null = null;
+const imageCache = new Map<string, Promise<HTMLImageElement>>();
 
 async function loadDreamPlannerFont(): Promise<void> {
   if (dreamPlannerFont) return;
-  
+
   try {
-    const font = new FontFace(
-      'Dream Planner',
-      'url(/fonts/dreamplanner.otf)'
-    );
+    const font = new FontFace("Dream Planner", "url(/fonts/dreamplanner.otf)");
     dreamPlannerFont = await font.load();
     document.fonts.add(dreamPlannerFont);
   } catch (err) {
@@ -39,12 +75,9 @@ async function loadDreamPlannerFont(): Promise<void> {
 
 async function loadEmberFireFont(): Promise<void> {
   if (emberFireFont) return;
-  
+
   try {
-    const font = new FontFace(
-      'Ember Fire',
-      'url(/fonts/ember-fire.otf)'
-    );
+    const font = new FontFace("Ember Fire", "url(/fonts/ember-fire.otf)");
     emberFireFont = await font.load();
     document.fonts.add(emberFireFont);
   } catch (err) {
@@ -52,280 +85,378 @@ async function loadEmberFireFont(): Promise<void> {
   }
 }
 
-/**
- * Helper function to wrap text and return array of lines
- */
+function getPresetById(id: PhotoStripPresetId): PhotoStripPreset {
+  const preset = PHOTO_STRIP_PRESETS.find((item) => item.id === id);
+  if (!preset) {
+    throw new Error(`Unknown photo strip preset: ${id}`);
+  }
+  return preset;
+}
+
 function wrapText(
   ctx: CanvasRenderingContext2D,
   text: string,
   maxWidth: number
 ): string[] {
-  // First split by explicit newlines
-  const paragraphs = text.split('\n');
+  const paragraphs = text.split("\n");
   const lines: string[] = [];
 
-  // Then wrap each paragraph
   for (const paragraph of paragraphs) {
-    const words = paragraph.split(' ');
-    let currentLine = '';
+    const words = paragraph.split(" ");
+    let currentLine = "";
 
     for (const word of words) {
       const testLine = currentLine ? `${currentLine} ${word}` : word;
-      const metrics = ctx.measureText(testLine);
-      
-      if (metrics.width > maxWidth && currentLine) {
+      const width = ctx.measureText(testLine).width;
+
+      if (width > maxWidth && currentLine) {
         lines.push(currentLine);
         currentLine = word;
       } else {
         currentLine = testLine;
       }
     }
-    
+
     if (currentLine) {
       lines.push(currentLine);
     }
   }
-  
+
   return lines;
 }
 
+function drawImageCover(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number
+) {
+  const imgAspect = img.width / img.height;
+  const targetAspect = width / height;
+
+  let sourceWidth = img.width;
+  let sourceHeight = img.height;
+  let sourceX = 0;
+  let sourceY = 0;
+
+  if (imgAspect > targetAspect) {
+    sourceWidth = img.height * targetAspect;
+    sourceX = (img.width - sourceWidth) / 2;
+  } else {
+    sourceHeight = img.width / targetAspect;
+    sourceY = (img.height - sourceHeight) / 2;
+  }
+
+  ctx.save();
+  roundRect(ctx, x, y, width, height, radius);
+  ctx.clip();
+  ctx.drawImage(
+    img,
+    sourceX,
+    sourceY,
+    sourceWidth,
+    sourceHeight,
+    x,
+    y,
+    width,
+    height
+  );
+  ctx.restore();
+}
+
+function drawBaseBackground(
+  ctx: CanvasRenderingContext2D,
+  canvasWidth: number,
+  canvasHeight: number,
+  pattern: HTMLImageElement | null,
+  cloud: HTMLImageElement | null
+) {
+  ctx.fillStyle = "#68b5ef";
+  ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+  if (pattern) {
+    const p = ctx.createPattern(pattern, "repeat");
+    if (p) {
+      ctx.fillStyle = p;
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+    }
+  }
+
+  if (cloud) {
+    const cloudAspect = cloud.width / cloud.height;
+    const cloudWidth = canvasWidth * 2;
+    const cloudHeight = cloudWidth / cloudAspect;
+    const cloudX = -(cloudWidth - canvasWidth) / 2;
+    const cloudY = canvasHeight - cloudHeight;
+    ctx.drawImage(cloud, cloudX, cloudY, cloudWidth, cloudHeight);
+  }
+}
+
+function drawGrassOverlay(
+  ctx: CanvasRenderingContext2D,
+  canvasWidth: number,
+  canvasHeight: number,
+  grass: HTMLImageElement | null
+) {
+  if (grass) {
+    const grassAspect = grass.width / grass.height;
+    const grassWidth = canvasWidth * 1.3;
+    const grassHeight = grassWidth / grassAspect;
+    const grassX = -(grassWidth - canvasWidth) / 2;
+    const grassY = canvasHeight - grassHeight;
+    ctx.drawImage(grass, grassX, grassY, grassWidth, grassHeight);
+  }
+}
+
+function drawBrandHeader(
+  ctx: CanvasRenderingContext2D,
+  canvasWidth: number,
+  canvasHeight: number,
+  sessionName: string | undefined
+): { bottomY: number } {
+  const base = Math.min(canvasWidth, canvasHeight);
+  const paddingX = canvasWidth * 0.05;
+  const paddingTop = canvasHeight * 0.03;
+  const fontSize = Math.max(40, Math.round(base * 0.09));
+
+  const title = sessionName
+    ? `Campfire\n${sessionName}`.toUpperCase()
+    : "CAMPFIRE";
+
+  ctx.save();
+  ctx.fillStyle = "#ffffff";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.font = `${fontSize}px "Dream Planner", Georgia, serif`;
+  ctx.shadowColor = "rgba(0, 0, 0, 0.30)";
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 3;
+
+  const lines = wrapText(ctx, title, canvasWidth - paddingX * 2);
+  const lineHeight = fontSize * 0.9;
+  lines.forEach((line, index) => {
+    ctx.fillText(line, paddingX, paddingTop + index * lineHeight);
+  });
+  ctx.restore();
+
+  return {
+    bottomY: paddingTop + lines.length * lineHeight + canvasHeight * 0.025,
+  };
+}
+
+function drawBrandFooter(
+  ctx: CanvasRenderingContext2D,
+  canvasWidth: number,
+  canvasHeight: number,
+  date: Date | undefined
+): { topY: number } {
+  const base = Math.min(canvasWidth, canvasHeight);
+  const fontSize = Math.max(18, Math.round(base * 0.03));
+  const paddingX = canvasWidth * 0.05;
+  const footerHeight = fontSize * 2.4;
+  const footerY = canvasHeight - footerHeight / 2;
+
+  ctx.save();
+  ctx.fillStyle = "#ffffff";
+  ctx.textBaseline = "middle";
+  ctx.font = `${fontSize}px "Ember Fire", sans-serif`;
+  ctx.shadowColor = "rgba(0, 0, 0, 0.30)";
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 2;
+
+  ctx.textAlign = "left";
+  ctx.fillText("campfire.hackclub.com", paddingX, footerY);
+
+  ctx.textAlign = "right";
+  const dateText = (date || new Date()).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+  ctx.fillText(dateText, canvasWidth - paddingX, footerY);
+  ctx.restore();
+
+  return {
+    topY: canvasHeight - footerHeight,
+  };
+}
+
+function drawFishDecorations(
+  ctx: CanvasRenderingContext2D,
+  canvasWidth: number,
+  canvasHeight: number,
+  topBound: number,
+  fish1: HTMLImageElement | null,
+  fish2: HTMLImageElement | null
+) {
+  if (!fish1 || !fish2) return;
+
+  const fishScale = Math.min(canvasWidth, canvasHeight) * 0.28;
+
+  const fish2Width = fishScale;
+  const fish2Height = (fish2.height / fish2.width) * fish2Width;
+  const fish2X = canvasWidth * 0.74;
+  const fish2Y = topBound + canvasHeight * 0.02;
+  ctx.drawImage(fish2, fish2X, fish2Y, fish2Width, fish2Height);
+
+  const fish1Width = fishScale;
+  const fish1Height = (fish1.height / fish1.width) * fish1Width;
+  const fish1X = canvasWidth * 0.04;
+  const fish1Y = topBound + canvasHeight * 0.28;
+
+  ctx.save();
+  ctx.translate(fish1X + fish1Width / 2, fish1Y + fish1Height / 2);
+  ctx.scale(-1, 1);
+  ctx.drawImage(fish1, -fish1Width / 2, -fish1Height / 2, fish1Width, fish1Height);
+  ctx.restore();
+}
+
+function drawLayout(
+  ctx: CanvasRenderingContext2D,
+  preset: PhotoStripPreset,
+  images: HTMLImageElement[],
+  photoAreaTop: number,
+  photoAreaBottom: number
+) {
+  const { width, height } = preset.size;
+  const radius = Math.max(12, Math.round(width * 0.03));
+  const contentPadding = width * 0.045;
+  const areaHeight = photoAreaBottom - photoAreaTop;
+
+  switch (preset.layout) {
+    case "vertical_strip": {
+      const gap = Math.max(16, Math.round(width * 0.035));
+      const photoHeight = (areaHeight - gap * 2) / 3;
+      const photoWidth = width - contentPadding * 2;
+
+      images.forEach((img, index) => {
+        const y = photoAreaTop + index * (photoHeight + gap);
+        drawImageCover(ctx, img, contentPadding, y, photoWidth, photoHeight, radius);
+      });
+      return;
+    }
+
+    case "portrait_poster": {
+      const gap = Math.max(18, Math.round(width * 0.03));
+      const bigHeight = areaHeight * 0.62;
+      const smallHeight = areaHeight - bigHeight - gap;
+      const smallWidth = (width - contentPadding * 2 - gap) / 2;
+
+      drawImageCover(
+        ctx,
+        images[0],
+        contentPadding,
+        photoAreaTop,
+        width - contentPadding * 2,
+        bigHeight,
+        radius
+      );
+      drawImageCover(
+        ctx,
+        images[1],
+        contentPadding,
+        photoAreaTop + bigHeight + gap,
+        smallWidth,
+        smallHeight,
+        radius
+      );
+      drawImageCover(
+        ctx,
+        images[2],
+        contentPadding + smallWidth + gap,
+        photoAreaTop + bigHeight + gap,
+        smallWidth,
+        smallHeight,
+        radius
+      );
+      return;
+    }
+
+    case "story_collage": {
+      const cardWidth = width * 0.58;
+      const cardHeight = areaHeight * 0.36;
+      const topY = photoAreaTop + areaHeight * 0.03;
+      const middleY = photoAreaTop + areaHeight * 0.34;
+      const bottomY = photoAreaTop + areaHeight * 0.62;
+
+      drawImageCover(ctx, images[0], width * 0.12, topY, cardWidth, cardHeight, radius);
+      drawImageCover(ctx, images[1], width * 0.30, middleY, cardWidth, cardHeight, radius);
+      drawImageCover(ctx, images[2], width * 0.08, bottomY, cardWidth, cardHeight, radius);
+      return;
+    }
+
+    default:
+      return;
+  }
+}
+
 export async function generatePhotoStrip(
-  photoUrls: string[], 
+  photoUrls: string[],
+  options: PhotoStripOptions = {}
+): Promise<string> {
+  return generatePhotoStripWithPreset(photoUrls, "classic_strip", options);
+}
+
+export async function generatePhotoStripWithPreset(
+  photoUrls: string[],
+  presetId: PhotoStripPresetId,
   options: PhotoStripOptions = {}
 ): Promise<string> {
   if (photoUrls.length !== 3) {
     throw new Error("Photo strip requires exactly 3 photos");
   }
 
-  console.log("Generating photo strip with options:", options);
+  const preset = getPresetById(presetId);
 
-  // Load the fonts
-  await loadDreamPlannerFont();
-  await loadEmberFireFont();
+  await Promise.all([loadDreamPlannerFont(), loadEmberFireFont()]);
 
-  // Create a temporary canvas to measure text
-  const tempCanvas = document.createElement("canvas");
-  const tempCtx = tempCanvas.getContext("2d");
-  if (!tempCtx) {
-    throw new Error("Failed to get canvas context");
-  }
+  const [photos, pattern, cloud, grass, fish1, fish2] = await Promise.all([
+    Promise.all(photoUrls.map((url) => loadImage(url))),
+    loadImageSafe("/sky-shine.webp"),
+    loadImageSafe("/cloud-2.png"),
+    loadImageSafe("/landing-grass.webp"),
+    loadImageSafe("/fish-1.webp"),
+    loadImageSafe("/fish-2.webp"),
+  ]);
 
-  // Measure header text height
-  const headerText = options.sessionName 
-    ? `Campfire\n${options.sessionName}`.toUpperCase()
-    : "CAMPFIRE";
-  
-  tempCtx.font = `${HEADER_FONT_SIZE}px "Dream Planner", Georgia, serif`;
-  const headerLines = wrapText(tempCtx, headerText, PHOTO_WIDTH);
-  const headerHeight = PADDING + (headerLines.length * HEADER_FONT_SIZE * LINE_HEIGHT);
-
-  // Measure footer text height
-  tempCtx.font = `${FOOTER_FONT_SIZE}px "Ember Fire", sans-serif`;
-  const footerHeight = PADDING * 2 + (FOOTER_FONT_SIZE * LINE_HEIGHT);
-
-  // Calculate photo height based on available space
-  // STRIP_HEIGHT is fixed, so we calculate how much space is left for photos
-  // 0.65 border after header, full borders between photos (2), full border at bottom
-  const availablePhotoSpace = STRIP_HEIGHT - headerHeight - footerHeight - (BORDER * 3.65);
-  const PHOTO_HEIGHT = availablePhotoSpace / 3;
-
-  // Create the actual canvas for the photo strip
   const canvas = document.createElement("canvas");
-  canvas.width = STRIP_WIDTH;
-  canvas.height = STRIP_HEIGHT;
+  canvas.width = preset.size.width;
+  canvas.height = preset.size.height;
   const ctx = canvas.getContext("2d");
 
   if (!ctx) {
     throw new Error("Failed to get canvas context");
   }
 
-  // Fill background with Campfire blue
-  ctx.fillStyle = "#68b5ef";
-  ctx.fillRect(0, 0, STRIP_WIDTH, STRIP_HEIGHT);
+  drawBaseBackground(ctx, canvas.width, canvas.height, pattern, cloud);
 
-  // Load and draw background pattern
-  try {
-    const bgImage = await loadImage("/sky-shine.webp");
-    // Fill the entire canvas with the pattern, tiled if necessary
-    const pattern = ctx.createPattern(bgImage, "repeat");
-    if (pattern) {
-      ctx.fillStyle = pattern;
-      ctx.fillRect(0, 0, STRIP_WIDTH, STRIP_HEIGHT);
-    }
-  } catch (err) {
-    console.warn("Failed to load background pattern, using solid color:", err);
-  }
-
-  // Draw cloud image at the bottom
-  try {
-    const cloudImage = await loadImage("/cloud-2.png");
-    // Position cloud at bottom, scaled to 2x the strip width
-    const cloudAspect = cloudImage.width / cloudImage.height;
-    const cloudWidth = STRIP_WIDTH * 2;
-    const cloudHeight = cloudWidth / cloudAspect;
-    const cloudY = STRIP_HEIGHT - cloudHeight;
-    const cloudX = -(cloudWidth - STRIP_WIDTH) / 2; // Center horizontally
-    
-    ctx.drawImage(cloudImage, cloudX, cloudY, cloudWidth, cloudHeight);
-  } catch (err) {
-    console.warn("Failed to load cloud image:", err);
-  }
-
-  // Load all photos
-  const images = await Promise.all(
-    photoUrls.map((url) => loadImage(url))
+  const headerMetrics = drawBrandHeader(
+    ctx,
+    canvas.width,
+    canvas.height,
+    options.sessionName
   );
+  const footerMetrics = drawBrandFooter(ctx, canvas.width, canvas.height, options.date);
 
-  // Draw each photo onto the strip with rounded corners
-  images.forEach((img, index) => {
-    const y = headerHeight + BORDER * 0.65 + index * (PHOTO_HEIGHT + BORDER);
-    
-    // Calculate dimensions to maintain aspect ratio and cover the space
-    const imgAspect = img.width / img.height;
-    const targetAspect = PHOTO_WIDTH / PHOTO_HEIGHT;
-    
-    let drawWidth = img.width;
-    let drawHeight = img.height;
-    let offsetX = 0;
-    let offsetY = 0;
+  drawLayout(
+    ctx,
+    preset,
+    photos,
+    headerMetrics.bottomY,
+    footerMetrics.topY - canvas.height * 0.02
+  );
+  drawGrassOverlay(ctx, canvas.width, canvas.height, grass);
+  drawBrandHeader(ctx, canvas.width, canvas.height, options.sessionName);
+  drawBrandFooter(ctx, canvas.width, canvas.height, options.date);
 
-    if (imgAspect > targetAspect) {
-      // Image is wider, crop sides
-      drawHeight = img.height;
-      drawWidth = img.height * targetAspect;
-      offsetX = (img.width - drawWidth) / 2;
-    } else {
-      // Image is taller, crop top/bottom
-      drawWidth = img.width;
-      drawHeight = img.width / targetAspect;
-      offsetY = (img.height - drawHeight) / 2;
-    }
+  drawFishDecorations(ctx, canvas.width, canvas.height, headerMetrics.bottomY, fish1, fish2);
 
-    // Save context state
-    ctx.save();
-    
-    // Create rounded rectangle clipping path
-    ctx.beginPath();
-    roundRect(ctx, BORDER, y, PHOTO_WIDTH, PHOTO_HEIGHT, CORNER_RADIUS);
-    ctx.clip();
-
-    // Draw image
-    ctx.drawImage(
-      img,
-      offsetX,
-      offsetY,
-      drawWidth,
-      drawHeight,
-      BORDER,
-      y,
-      PHOTO_WIDTH,
-      PHOTO_HEIGHT
-    );
-
-    // Restore context state
-    ctx.restore();
-  });
-
-  // Draw grass image over the cloud and photos, bottom aligned
-  try {
-    const grassImage = await loadImage("/landing-grass.webp");
-    // Position grass at bottom, scaled up 1.3x for taller grass
-    const grassAspect = grassImage.width / grassImage.height;
-    const grassWidth = STRIP_WIDTH * 1.3;
-    const grassHeight = grassWidth / grassAspect;
-    const grassY = STRIP_HEIGHT - grassHeight;
-    const grassX = -(grassWidth - STRIP_WIDTH) / 2; // Center horizontally
-    
-    ctx.drawImage(grassImage, grassX, grassY, grassWidth, grassHeight);
-  } catch (err) {
-    console.warn("Failed to load grass image:", err);
-  }
-
-  // Draw fish characters over the photos
-  try {
-    const fish1 = await loadImage("/fish-1.webp");
-    const fish2 = await loadImage("/fish-2.webp");
-    
-    const fishScale = 0.25; // Scale fish to 25% of strip width (increased from 15%)
-    
-    // Fish 2 - positioned on upper right
-    const fish2Width = STRIP_WIDTH * fishScale;
-    const fish2Height = (fish2.height / fish2.width) * fish2Width;
-    const fish2X = STRIP_WIDTH * 0.8 - fish2Width * 0.3; // Further right
-    const fish2Y = headerHeight + BORDER * 0.5; // Near top of first photo
-    ctx.drawImage(fish2, fish2X, fish2Y, fish2Width, fish2Height);
-    
-    // Fish 1 - positioned on left, overlapping second photo, flipped horizontally
-    const fish1Width = STRIP_WIDTH * fishScale;
-    const fish1Height = (fish1.height / fish1.width) * fish1Width;
-    const fish1X = STRIP_WIDTH * 0.05; // Further left (5% from left edge)
-    const fish1Y = headerHeight + BORDER + PHOTO_HEIGHT + BORDER * 0.5; // Overlapping second photo
-    
-    // Save context, flip horizontally, draw, then restore
-    ctx.save();
-    ctx.translate(fish1X + fish1Width / 2, fish1Y + fish1Height / 2); // Move to center of fish
-    ctx.scale(-1, 1); // Flip horizontally
-    ctx.drawImage(fish1, -fish1Width / 2, -fish1Height / 2, fish1Width, fish1Height);
-    ctx.restore();
-  } catch (err) {
-    console.warn("Failed to load fish images:", err);
-  }
-
-  // Draw header text: "Campfire" + Event Name with wrapping
-  console.log("Drawing header text:", headerText);
-  ctx.save();
-  ctx.fillStyle = "#ffffff";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "top";
-  ctx.font = `${HEADER_FONT_SIZE}px "Dream Planner", Georgia, serif`;
-  ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
-  ctx.shadowBlur = 8;
-  ctx.shadowOffsetY = 2;
-  
-  // Draw each line of wrapped text
-  headerLines.forEach((line, index) => {
-    const y = PADDING + (index * HEADER_FONT_SIZE * LINE_HEIGHT);
-    ctx.fillText(line, BORDER, y);
-  });
-  ctx.restore();
-
-  // Draw footer text: Date (right aligned) and URL (left aligned)
-  // Always draw footer - if no date provided, use current date
-  const dateToShow = options.date || new Date();
-  
-  console.log("Drawing footer text:", dateToShow);
-  ctx.save();
-  ctx.fillStyle = "#ffffff";
-  ctx.textBaseline = "middle";
-  ctx.font = `${FOOTER_FONT_SIZE}px "Ember Fire", sans-serif`;
-  ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
-  ctx.shadowBlur = 6;
-  ctx.shadowOffsetY = 1;
-  
-  const footerY = STRIP_HEIGHT - footerHeight / 2;
-  
-  // Right-aligned date
-  ctx.textAlign = "right";
-  const dateStr = dateToShow.toLocaleDateString('en-US', { 
-    month: 'long', 
-    day: 'numeric', 
-    year: 'numeric' 
-  });
-  ctx.fillText(dateStr, STRIP_WIDTH - BORDER, footerY);
-  
-  // Left-aligned URL
-  ctx.textAlign = "left";
-  ctx.fillText("campfire.hackclub.com", BORDER, footerY);
-  
-  ctx.restore();
-
-  // Convert canvas to data URL
-  return canvas.toDataURL("image/jpeg", 0.95);
+  return canvas.toDataURL("image/jpeg", DEFAULT_QUALITY);
 }
 
-/**
- * Helper function to draw a rounded rectangle path
- */
 function roundRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -334,33 +465,53 @@ function roundRect(
   height: number,
   radius: number
 ) {
+  const r = Math.min(radius, width / 2, height / 2);
   ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.lineTo(x + width - radius, y);
-  ctx.arcTo(x + width, y, x + width, y + radius, radius);
-  ctx.lineTo(x + width, y + height - radius);
-  ctx.arcTo(x + width, y + height, x + width - radius, y + height, radius);
-  ctx.lineTo(x + radius, y + height);
-  ctx.arcTo(x, y + height, x, y + height - radius, radius);
-  ctx.lineTo(x, y + radius);
-  ctx.arcTo(x, y, x + radius, y, radius);
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + width - r, y);
+  ctx.arcTo(x + width, y, x + width, y + r, r);
+  ctx.lineTo(x + width, y + height - r);
+  ctx.arcTo(x + width, y + height, x + width - r, y + height, r);
+  ctx.lineTo(x + r, y + height);
+  ctx.arcTo(x, y + height, x, y + height - r, r);
+  ctx.lineTo(x, y + r);
+  ctx.arcTo(x, y, x + r, y, r);
   ctx.closePath();
 }
 
 function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
+  if (imageCache.has(url)) {
+    return imageCache.get(url)!;
+  }
+
+  const promise = new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = "anonymous"; // Enable CORS for external images
+    img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = reject;
     img.src = url;
   });
+
+  imageCache.set(url, promise);
+  return promise;
+}
+
+async function loadImageSafe(url: string): Promise<HTMLImageElement | null> {
+  try {
+    return await loadImage(url);
+  } catch (err) {
+    console.warn(`Failed to load image: ${url}`, err);
+    return null;
+  }
 }
 
 /**
- * Downloads the photo strip with a given filename
+ * Downloads a generated image with a given filename.
  */
-export function downloadPhotoStrip(dataUrl: string, filename: string = "photobooth-strip.jpg") {
+export function downloadPhotoStrip(
+  dataUrl: string,
+  filename: string = "photobooth-strip.jpg"
+) {
   const link = document.createElement("a");
   link.href = dataUrl;
   link.download = filename;
